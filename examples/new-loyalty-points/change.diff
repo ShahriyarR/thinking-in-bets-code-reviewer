@@ -1,0 +1,94 @@
+diff --git a/shop/loyalty.py b/shop/loyalty.py
+new file mode 100644
+index 0000000..6f2d9a4
+--- /dev/null
++++ b/shop/loyalty.py
+@@ -0,0 +1,33 @@
++from shop import flags
++from shop.models import LoyaltyAccount, LoyaltyEvent
++
++POINTS_PER_DOLLAR = 1
++POINT_VALUE_CENTS = 1
++
++
++class InsufficientPoints(Exception):
++    pass
++
++
++def award_points(order):
++    if not flags.enabled("loyalty", order.customer):
++        return
++    points = order.total_cents // 100 * POINTS_PER_DOLLAR
++    account = LoyaltyAccount.objects.get(customer=order.customer)
++    account.balance += points
++    account.save()
++    LoyaltyEvent.objects.create(account=account, order=order, delta=points, kind="earn")
++
++
++def redeem_points(order, points: int):
++    account = LoyaltyAccount.objects.get(customer=order.customer)
++    if points > account.balance:
++        raise InsufficientPoints()
++    account.balance -= points
++    account.save()
++    order.discount_cents += points * POINT_VALUE_CENTS
++    order.save()
++    LoyaltyEvent.objects.create(
++        account=account, order=order, delta=-points, kind="redeem"
++    )
+diff --git a/shop/signals.py b/shop/signals.py
+index 2a7e0c1..f83b5d2 100644
+--- a/shop/signals.py
++++ b/shop/signals.py
+@@ -1,8 +1,14 @@
+ from django.db.models.signals import post_save
+ from django.dispatch import receiver
+ 
++from shop import loyalty
+ from shop.models import Order
+ 
+ 
+ @receiver(post_save, sender=Order)
+ def notify_warehouse(sender, instance, created, **kwargs):
+     if created:
+         instance.warehouse.enqueue(instance)
++
++
++@receiver(post_save, sender=Order)
++def award_loyalty(sender, instance, **kwargs):
++    loyalty.award_points(instance)
+diff --git a/shop/api/checkout.py b/shop/api/checkout.py
+index 8c1f3e0..2d9a7b4 100644
+--- a/shop/api/checkout.py
++++ b/shop/api/checkout.py
+@@ -20,6 +20,9 @@ def checkout(request):
+     order = place_order(request.user.customer, cart)
++    points = int(request.POST.get("redeem_points", 0))
++    if points:
++        loyalty.redeem_points(order, points)
+     payment = start_payment(order)
+     return JsonResponse({"order": order.id, "payment": payment.client_secret})
+diff --git a/tests/test_loyalty.py b/tests/test_loyalty.py
+new file mode 100644
+index 0000000..0b8e1c3
+--- /dev/null
++++ b/tests/test_loyalty.py
+@@ -0,0 +1,18 @@
++from shop import loyalty
++from tests.factories import make_order, make_loyalty_account
++
++
++def test_award_points(flag_on):
++    account = make_loyalty_account(balance=0)
++    order = make_order(customer=account.customer, total_cents=2599)
++    loyalty.award_points(order)
++    account.refresh_from_db()
++    assert account.balance == 25
++
++
++def test_redeem_points(flag_on):
++    account = make_loyalty_account(balance=500)
++    order = make_order(customer=account.customer, total_cents=2599)
++    loyalty.redeem_points(order, 200)
++    account.refresh_from_db()
++    assert account.balance == 300

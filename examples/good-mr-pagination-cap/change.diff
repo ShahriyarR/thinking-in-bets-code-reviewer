@@ -1,0 +1,74 @@
+diff --git a/shop/api/products.py b/shop/api/products.py
+index 3d2a7c1..e94b0f6 100644
+--- a/shop/api/products.py
++++ b/shop/api/products.py
+@@ -1,11 +1,30 @@
++from django.core.exceptions import BadRequest
+ from django.http import JsonResponse
+ 
+ from shop.models import Product
+ 
++DEFAULT_PAGE_SIZE = 20
++MAX_PAGE_SIZE = 100
++
++
++def _parse_non_negative_int(raw, default, name):
++    if raw is None:
++        return default
++    try:
++        value = int(raw)
++    except ValueError:
++        raise BadRequest(f"{name} must be an integer")
++    if value < 0:
++        raise BadRequest(f"{name} must be >= 0")
++    return value
++
+ 
+ def list_products(request):
+-    limit = int(request.GET.get("limit", 20))
+-    offset = int(request.GET.get("offset", 0))
++    limit = min(
++        _parse_non_negative_int(request.GET.get("limit"), DEFAULT_PAGE_SIZE, "limit"),
++        MAX_PAGE_SIZE,
++    )
++    offset = _parse_non_negative_int(request.GET.get("offset"), 0, "offset")
+     qs = Product.objects.order_by("id")[offset:offset + limit]
+-    return JsonResponse({"items": [p.to_dict() for p in qs]})
++    return JsonResponse({"items": [p.to_dict() for p in qs], "limit": limit})
+diff --git a/tests/api/test_products.py b/tests/api/test_products.py
+index 8a1c4e2..5b7f0d9 100644
+--- a/tests/api/test_products.py
++++ b/tests/api/test_products.py
+@@ -14,3 +14,33 @@ def test_list_products_returns_items(client, products):
+     resp = client.get("/products")
+     assert resp.status_code == 200
+     assert len(resp.json()["items"]) == 20
++
++
++def test_limit_is_capped(client, products_150):
++    resp = client.get("/products?limit=500000")
++    assert resp.status_code == 200
++    assert len(resp.json()["items"]) == 100
++    assert resp.json()["limit"] == 100
++
++
++def test_limit_under_cap_is_respected(client, products_150):
++    resp = client.get("/products?limit=37")
++    assert len(resp.json()["items"]) == 37
++    assert resp.json()["limit"] == 37
++
++
++@pytest.mark.parametrize("param", ["limit", "offset"])
++def test_non_integer_is_400(client, param):
++    resp = client.get(f"/products?{param}=abc")
++    assert resp.status_code == 400
++
++
++@pytest.mark.parametrize("param", ["limit", "offset"])
++def test_negative_is_400(client, param):
++    resp = client.get(f"/products?{param}=-1")
++    assert resp.status_code == 400
++
++
++def test_default_limit_reported(client, products):
++    assert client.get("/products").json()["limit"] == 20

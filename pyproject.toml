@@ -1,6 +1,6 @@
 [project]
 name = "thinking-in-bets-code-reviewer"
-version = "0.1.0"
+version = "0.2.0"
 description = "Code / merge request review skill based on Annie Duke's Thinking in Bets"
 requires-python = ">=3.9"
 dependencies = []

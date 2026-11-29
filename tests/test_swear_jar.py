@@ -51,6 +51,25 @@ def test_text_categories():
     assert cats == {"unverified-claim", "resulting", "overconfidence"}
 
 
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("text,phrase", [
+    ("This is a zero-downtime migration.", "zero-downtime"),
+    ("Tested on my local database.", "tested on my local"),
+    ("Benchmark on my laptop", "on my laptop"),
+    ("Prices rarely change, so caching is safe.", "is safe"),
+    ("3.1x faster", "3.1x faster"),
+    ("Nobody uses v1 anymore", "nobody"),
+    ("round_cents is only used for invoice display", "only used for"),
+    ("so this has no other effect", "no other effect"),
+    ("Dead code.", "dead code"),
+])
+def test_claims_found_by_scenarios(text, phrase):
+    phrases = [h.phrase.lower() for h in swear_jar.scan_text("x", text)]
+    assert phrase in phrases
+
+
 def test_word_boundaries_avoid_false_positives():
     assert swear_jar.scan_text("x", "nevertheless the alwaysOnTop flag") == []
 

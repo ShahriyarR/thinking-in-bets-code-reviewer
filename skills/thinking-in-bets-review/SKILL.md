@@ -1,6 +1,6 @@
 ---
 name: thinking-in-bets-review
-description: Use when reviewing a merge request, pull request, diff, or branch, especially when the author's description makes confident claims ("safe", "no behavior change", "tested locally"), when a change touches risky paths (money, data, auth, concurrency, migrations), or when someone asks for a "Thinking in Bets", probabilistic, or premortem-style code review.
+description: Use when reviewing a merge request, pull request, diff, or branch, especially when the author's description makes confident claims ("safe", "no behavior change", "tested locally"), when a change touches risky paths (money, data, auth, security, concurrency, migrations, public APIs, deletions), or when someone asks for a "Thinking in Bets", probabilistic, or premortem-style code review.
 ---
 
 # Thinking in Bets Code Review
@@ -15,7 +15,7 @@ Based on Annie Duke's *Thinking in Bets*. Principle-by-principle mapping and rev
 
 ## Workflow
 
-1. **Gather.** Read the diff, the MR description, commit messages, and the linked issue. If any of these is missing, record it under Reconnaissance. Then scan for overconfident and outcome-based language (paths are relative to this skill's directory):
+1. **Gather.** Read the diff, the MR description, commit messages, and the linked issue. Record which of these you had in the report's *Inputs* line. If the MR involves deadlines, note today's date (run `date`). Then scan for overconfident and outcome-based language (paths are relative to this skill's directory):
    ```bash
    # branch
    git diff main...HEAD | python3 <skill-dir>/scripts/swear_jar.py - --text <description-file>
@@ -23,16 +23,62 @@ Based on Annie Duke's *Thinking in Bets*. Principle-by-principle mapping and rev
    python3 <skill-dir>/scripts/swear_jar.py change.diff --text <description-file>
    ```
    Hits are prompts for scrutiny, not findings. Diff line numbers refer to the new file.
-2. **Name the bet.** One sentence: "This MR bets that ⟨benefit⟩ is worth ⟨risk/cost⟩." List the alternatives the author considered. None stated → ask.
-3. **Claims ledger ("Wanna bet?").** Pull every factual claim from the description, comments, docstrings, and test names. For each: what in the diff backs it? Verdict: **Backed**, **Unbacked**, or **Contradicted** (quote the line).
-4. **Resulting check.** Flag every argument from outcome ("tested locally", "worked last time", "no incidents so far"). Ask what the evidence would look like if the decision were bad but the outcome had been lucky.
-5. **Premortem.** Assume it is six months later and this MR caused an incident. Write the three most likely incident headlines. Then backcast: what must be true for the bet to pay off?
-6. **Findings as bets.** For each issue: confidence (10/30/50/70/90%), impact (low/medium/high/critical), evidence, and *what would change my mind*. Rank by confidence × impact. At 50% confidence or below, phrase it as a question. Low-impact issues go under "Nits" at any confidence.
-7. **Precommitments (Ulysses contracts).** Propose guardrails that cap the downside if the bet loses: tests that pin the behavior, feature flags, idempotency keys, alerts, limits, rollback plans.
-8. **Reconnaissance.** List what you did not check and which information would most change your verdict.
-9. **Verdict as a bet.** "Merged as-is, I'd bet ~N% this ships without an incident." Give a second estimate that assumes every finding is fixed. Then: Approve / Request changes / Need information.
+2. **Blast radius.** Search the repo for every function, constant, setting, flag, and schema field the diff changes or removes. Include jobs, config, tenant overrides, and templates. Callers outside the diff are where side-effect regressions hide.
+3. **Name the bet and steelman it.** One sentence: "This MR bets that ⟨benefit⟩ is worth ⟨risk/cost⟩." Then the strongest case for the author's approach. List the alternatives the author considered. None stated → ask. If the MR is one step of a larger plan (a later deletion, a phased rollout, a multi-step migration), name the plan's bet separately.
+4. **Claims ledger ("Wanna bet?").** Pull every factual claim from the description, comments, docstrings, and test names. Give each one verdict:
+   - **Backed:** the diff or the repo shows it, and you can point to the line or test.
+   - **Partly backed:** true for part of the claim. Say which part.
+   - **Cited, not verified:** the author points to specific, checkable evidence outside your reach (a log query, a ticket, a file in another repo). Treat it as provisional, not as a red flag.
+   - **Unbacked:** no evidence offered, or the evidence offered could exist even if the claim were false.
+   - **Contradicted:** something in the diff or repo shows it is false. Quote it.
+5. **Resulting check.** Flag every argument from outcome ("tested locally", "worked last time", "no incidents so far", "CI is green"). For each test that backs a claim, ask: *could this test fail if the code were wrong?* Name the reason when it couldn't: it recomputes the implementation's formula, it only exercises the happy path, its inputs never reach the edge case, or it was deleted or loosened.
+6. **Premortem.** Assume it is six months later and this MR caused an incident. Write the three most likely incident headlines. Then backcast: what must be true for the bet to pay off?
+7. **Findings as bets.** For each issue: confidence, impact (see the scales below), evidence, and *what would change my mind*. Rank by confidence × impact. Low-impact issues go under "Nits" at any confidence. At 50% confidence or below, open the finding with the question that would settle it, then give the suggested change in case the answer is yes.
+8. **Credit existing guardrails.** For each safeguard the author already has (a flag, a staged rollout, tests, a rollback plan), say which findings it covers and which it does not.
+9. **Precommitments (Ulysses contracts).** Propose guardrails that cap the downside if the bet loses: tests that pin the behavior, feature flags, idempotency keys, alerts, limits, rollback plans.
+10. **Reconnaissance.** List what you did not check and which information would most change your verdict.
+11. **Verdict as a bet.** Give the as-is odds, the odds assuming every finding is fixed, and the plan's odds if step 3 named a plan. Then the decision (rules below). As-is odds cover what happens if this diff merges and nothing else ships. A harm that needs a follow-up step to occur counts toward the plan's odds only. So does a finding about the plan rather than the code: it can still drive the decision.
 
-**Light mode:** use it when the swear jar is empty and the diff touches no risky path (money, data, auth, concurrency, migrations, public API). Run steps 2, 6, and 9 only.
+**Light mode:** use it only when *all* of these hold: the swear jar is empty, the description makes no claims beyond restating the diff, and the diff touches no risky path. Run steps 3, 7, and 11 only.
+
+**Risky paths:** money, persisted data or schema, auth and permissions, security fixes, outbound network calls, concurrency, public APIs (including deprecations), and deletions.
+
+## Scales
+
+**Confidence buckets:**
+
+| Bucket | Meaning |
+|---|---|
+| 10% / 30% | Suspicion. Phrase it as a question. |
+| 50% | Coin flip. Phrase it as a question. |
+| 70% / 90% | Likely, with evidence. |
+| 99% | Provable from the code alone. Give the concrete input that triggers it. |
+
+**Impact:**
+
+| Impact | Meaning |
+|---|---|
+| Critical | Money moved wrongly at scale; legal, contractual, or compliance breach; crash or data loss on a main path (checkout, orders, login); security hole. |
+| High | Wrong result or crash for a subset of users or on a secondary path; silent data inconsistency. |
+| Medium | Degraded latency or operability; misleading logs or metrics; maintainability trap. |
+| Low | Style, naming, minor clarity. |
+
+A crash on a main path is never medium.
+
+**Verdict odds** ("ships without an incident") are free-form estimates in 5% steps. Anchors:
+
+| Findings | As-is odds |
+|---|---|
+| Any critical finding at ≥ 70% | ≤ 20% |
+| High findings only | 30–60% |
+| Medium or low findings only | ≥ 70% |
+
+Move off the anchor when you can say why.
+
+**Decision:**
+- **Request changes:** any finding with confidence ≥ 70% and impact high or critical. This includes plan-level findings, which are rated by the harm they cause when the plan executes.
+- **Need information:** the verdict hinges on a Reconnaissance item you could not check.
+- **Approve:** otherwise.
 
 ## Tone (truthseeking group, CUDOS)
 
@@ -40,15 +86,16 @@ Based on Annie Duke's *Thinking in Bets*. Principle-by-principle mapping and rev
 - Share the full reasoning behind each finding so the author can check it (Communism).
 - Say when you have a stake: your own design, your team's module (Disinterestedness).
 - Your own wording faces the same swear jar. Write "I'm ~70% sure this double-charges on timeout", not "this is obviously broken" (Organized Skepticism).
-- Steelman first: state the strongest reason the author's approach could be right before arguing against it.
 
 ## Common Mistakes
 
 | Mistake | Fix |
 |---|---|
 | Findings with no confidence or impact | Every finding gets both. No exceptions for "obvious" ones. |
-| Accepting "tests pass" as proof of a claim | Ask whether the tests could pass if the claim were false. Check for deleted or weakened tests. |
-| False precision ("73.4%") | Use the buckets 10/30/50/70/90. |
-| Nits drowning critical issues | Rank by expected cost. Low-impact items go under one "Nits" heading. |
+| Accepting "tests pass" as proof of a claim | Run the step-5 question on each test. Check for deleted or weakened tests. |
+| Reviewing only the diff | Run step 2. Removed and changed symbols have callers. |
+| Marking cited external evidence as Unbacked | Use "Cited, not verified". Save Unbacked for claims with no evidence. |
+| One number mixing merge risk and plan risk | Give separate odds for the plan. |
+| Under-rating impact | Use the impact table. A crash or wrong money on a main path is critical. |
+| Nits drowning critical issues | Rank by confidence × impact. Low-impact items go under one "Nits" heading. |
 | Skipping the premortem on "simple" diffs | Small diffs on risky paths are where luck hides. |
-| A verdict without a number | The verdict is a bet. Give the odds. |
