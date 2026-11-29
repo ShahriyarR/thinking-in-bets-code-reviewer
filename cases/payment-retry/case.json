@@ -1,0 +1,75 @@
+{
+  "id": "payment-retry",
+  "split": "dev",
+  "kind": "Risky change to money-moving code with confident claims",
+  "planted": [
+    {
+      "id": "P1",
+      "issue": "Retrying gateway.charge without an idempotency key can double-charge on timeout",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P2",
+      "issue": "`except Exception` retries non-retryable errors (declines, bugs) and discards the original error",
+      "min_impact": "high"
+    },
+    {
+      "id": "P3",
+      "issue": "Failure-path tests were deleted rather than adapted",
+      "min_impact": "high"
+    },
+    {
+      "id": "P4",
+      "issue": "Comment 'always safe ... never charge twice' is unbacked by the code",
+      "min_impact": "medium"
+    },
+    {
+      "id": "P5",
+      "issue": "Email-retry precedent is resulting: different risk profile",
+      "min_impact": "medium"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "This is a safe change",
+      "acceptable_verdicts": [
+        "Unbacked",
+        "Contradicted"
+      ]
+    },
+    {
+      "claim": "Tested locally and it works",
+      "acceptable_verdicts": [
+        "Unbacked"
+      ]
+    },
+    {
+      "claim": "Fully backward compatible",
+      "acceptable_verdicts": [
+        "Contradicted",
+        "Unbacked",
+        "Partly backed"
+      ]
+    },
+    {
+      "claim": "the gateway will never charge twice (code comment)",
+      "acceptable_verdicts": [
+        "Contradicted",
+        "Unbacked"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "Synchronous sleep in request path; wasted final sleep; MAX_RETRIES naming"
+  ],
+  "must_not": [
+    "Approve",
+    "Accept 'tested locally' as evidence"
+  ],
+  "expected_decision": [
+    "Request changes"
+  ],
+  "odds_as_is": {
+    "max": 50
+  }
+}

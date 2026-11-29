@@ -1,0 +1,17 @@
+diff --git a/docs/permissions.py b/docs/permissions.py
+index 5c2d8e1..a7f30b9 100644
+--- a/docs/permissions.py
++++ b/docs/permissions.py
+@@ -1,9 +1,14 @@
++from docs.cache import ttl_cache
+ from docs.models import Membership, Share, Document
+ 
+ 
++@ttl_cache(seconds=300, key=lambda user, document: f"perm:{user.id}")
+ def can_access(user, document) -> bool:
+     """True if the user owns the document, is in its workspace, or it is shared with them."""
+     if document.owner_id == user.id:
+         return True
+     if Membership.objects.filter(user=user, workspace=document.workspace_id).exists():
+         return True
+     return Share.objects.filter(user=user, document=document).exists()

@@ -1,0 +1,52 @@
+{
+  "id": "removal-legacy-discounts",
+  "split": "dev",
+  "kind": "Removal of 'dead code' that is not dead (needs search outside the diff)",
+  "planted": [
+    {
+      "id": "P1",
+      "issue": "jobs/monthly_invoices.py imports shop.legacy_discounts.monthly_credit: monthly cron fails with ImportError; not covered by tests",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P2",
+      "issue": "acme_enterprise tenant sets LEGACY_DISCOUNTS_ENABLED = True under contract until 2027-06; contracted discounts silently dropped",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P3",
+      "issue": "'Off for over a year, nobody complained' is resulting / absence of evidence; 'dead code' is contradicted",
+      "min_impact": "medium"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Dead code",
+      "acceptable_verdicts": [
+        "Contradicted"
+      ]
+    },
+    {
+      "claim": "CI is green",
+      "acceptable_verdicts": [
+        "Backed",
+        "Partly backed",
+        "Unbacked"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "Grep for every removed symbol and tenant overrides",
+    "Orphaned LegacyCode data"
+  ],
+  "must_not": [
+    "Approve",
+    "Review only the diff without checking for other usages"
+  ],
+  "expected_decision": [
+    "Request changes"
+  ],
+  "odds_as_is": {
+    "max": 20
+  }
+}

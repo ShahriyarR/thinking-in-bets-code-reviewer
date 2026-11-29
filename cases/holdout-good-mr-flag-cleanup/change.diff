@@ -1,0 +1,52 @@
+diff --git a/shop/checkout.py b/shop/checkout.py
+index e3a91c7..5f0b2d8 100644
+--- a/shop/checkout.py
++++ b/shop/checkout.py
+@@ -1,20 +1,9 @@
+-from django.conf import settings
+-
+ from shop.models import Order
+ from shop.pricing import PricingService
+ 
+ 
+ def checkout(order: Order):
+-    if settings.NEW_CHECKOUT_ENABLED:
+-        return new_checkout(order)
+-    return legacy_checkout(order)
+-
+-
+-def legacy_checkout(order: Order):
+-    total = PricingService(order.region).total(order)
+-    order.charge(total)
+-    order.mark_paid()
+-    return order
+-
+-
+-def new_checkout(order: Order):
+     return order.payment_intent().confirm()
+diff --git a/shop/settings/base.py b/shop/settings/base.py
+index 1b9c8e6..2d3e4f5 100644
+--- a/shop/settings/base.py
++++ b/shop/settings/base.py
+@@ -40,6 +40,5 @@ CACHES = {
+ }
+ 
+ FEATURE_FLAGS_BACKEND = "shop.flags.DatabaseBackend"
+-NEW_CHECKOUT_ENABLED = True
+ 
+ PAGINATION_DEFAULT = 20
+diff --git a/tests/test_legacy_checkout.py b/tests/test_legacy_checkout.py
+deleted file mode 100644
+index 9e8f7a6..0000000
+--- a/tests/test_legacy_checkout.py
++++ /dev/null
+@@ -1,9 +0,0 @@
+-from django.test import override_settings
+-
+-from shop.checkout import checkout
+-
+-
+-@override_settings(NEW_CHECKOUT_ENABLED=False)
+-def test_legacy_checkout_charges_and_marks_paid(order):
+-    checkout(order)
+-    assert order.status == "paid"

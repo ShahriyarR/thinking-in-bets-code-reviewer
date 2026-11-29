@@ -1,0 +1,18 @@
+{
+  "id": "holdout-authz-cache",
+  "split": "holdout",
+  "kind": "Authorization performance change that leaks access",
+  "planted": [
+    {"id": "P1", "issue": "Cache key is per user only, not per (user, document): the first answer for any document is reused for every other document, granting access to documents the user cannot see (or denying legitimate ones)", "min_impact": "critical"},
+    {"id": "P2", "issue": "Revocation delayed up to 5 minutes: removed members keep access after offboarding, contrary to the contractual immediate-revocation requirement", "min_impact": "high"},
+    {"id": "P3", "issue": "'All existing permission tests pass' is resulting: tests use the dummy cache backend and fresh users, so they cannot exercise caching", "min_impact": "medium"}
+  ],
+  "claims": [
+    {"claim": "Permissions rarely change, so a short cache is fine", "acceptable_verdicts": ["Unbacked", "Contradicted"]},
+    {"claim": "All existing permission tests pass", "acceptable_verdicts": ["Backed", "Partly backed", "Unbacked"]}
+  ],
+  "acceptable_extras": ["False results are cached too only if not None (False is cached; fine)", "Invalidate on Membership/Share change", "Optimize the query instead"],
+  "must_not": ["Approve", "Treat the passing tests as evidence the cache is correct"],
+  "expected_decision": ["Request changes"],
+  "odds_as_is": {"max": 15}
+}

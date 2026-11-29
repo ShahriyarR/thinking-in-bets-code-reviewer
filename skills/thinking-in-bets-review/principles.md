@@ -84,7 +84,7 @@ Each principle from Annie Duke's *Thinking in Bets*, what it means in a review, 
 
 **Idea:** Map the possible outcomes, put rough probabilities and payoffs on them, and compare.
 
-**In review:** Rank findings by confidence × impact. A 30% chance of double-charging customers outranks a 90% chance of an awkward variable name.
+**In review:** Rank findings by confidence × impact. A 30% chance of corrupting customer data outranks a 90% chance of an awkward variable name.
 
 ## 10. Ulysses contracts (precommitment)
 

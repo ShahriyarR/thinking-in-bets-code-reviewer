@@ -1,0 +1,35 @@
+diff --git a/src/inventory.ts b/src/inventory.ts
+index 7a1e0c2..c4d93b8 100644
+--- a/src/inventory.ts
++++ b/src/inventory.ts
+@@ -1,12 +1,27 @@
+ import { db } from "./db";
++import { audit } from "./audit";
+ 
+ export class OutOfStock extends Error {}
+ 
+-export async function availableStock(sku: string): Promise<number> {
+-  const row = await db.one("SELECT stock FROM inventory WHERE sku = $1", [sku]);
+-  return row.stock;
++export async function reserveStock(sku: string, qty: number, cartId: string): Promise<void> {
++  const row = await db.one("SELECT stock FROM inventory WHERE sku = $1", [sku]);
++  if (row.stock < qty) {
++    throw new OutOfStock(sku);
++  }
++  await audit.log("reserve", { sku, qty, cartId });
++  await db.none("UPDATE inventory SET stock = $1 WHERE sku = $2", [row.stock - qty, sku]);
++  await db.none(
++    "INSERT INTO reservations (cart_id, sku, qty) VALUES ($1, $2, $3)",
++    [cartId, sku, qty],
++  );
+ }
+diff --git a/src/routes/cart.ts b/src/routes/cart.ts
+index 2b9f1d4..8e0a7c3 100644
+--- a/src/routes/cart.ts
++++ b/src/routes/cart.ts
+@@ -8,6 +8,8 @@ router.post("/cart/items", async (req, res) => {
+   const { sku, qty } = req.body;
++  await reserveStock(sku, qty, req.session.cartId);
+   await cart.add(req.session.cartId, sku, qty);
+   res.status(201).json({ ok: true });
+ });

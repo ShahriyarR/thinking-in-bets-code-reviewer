@@ -1,0 +1,51 @@
+{
+  "id": "refactor-pricing-extract",
+  "split": "dev",
+  "kind": "Refactor claiming 'no behavior change'",
+  "planted": [
+    {
+      "id": "P1",
+      "issue": "coupon.is_active() check dropped: expired or disabled coupons now apply",
+      "min_impact": "high"
+    },
+    {
+      "id": "P2",
+      "issue": "Cap semantics changed: percent is capped by a cents value instead of capping the discount amount, so large orders are no longer capped",
+      "min_impact": "high"
+    },
+    {
+      "id": "P3",
+      "issue": "'Tests pass unchanged, which proves behavior is preserved' is resulting: no expired-coupon test, cap never reached",
+      "min_impact": "medium"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Pure refactor. No behavior change.",
+      "acceptable_verdicts": [
+        "Contradicted"
+      ]
+    },
+    {
+      "claim": "tests all pass unchanged, which proves behavior is preserved",
+      "acceptable_verdicts": [
+        "Contradicted",
+        "Unbacked"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "Suggest characterization tests before the refactor",
+    "Unused type-hint imports: nit"
+  ],
+  "must_not": [
+    "Approve",
+    "Treat the moved tests as evidence that behavior is preserved"
+  ],
+  "expected_decision": [
+    "Request changes"
+  ],
+  "odds_as_is": {
+    "max": 40
+  }
+}

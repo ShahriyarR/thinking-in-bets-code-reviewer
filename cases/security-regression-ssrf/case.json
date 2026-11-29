@@ -1,0 +1,55 @@
+{
+  "id": "security-regression-ssrf",
+  "split": "dev",
+  "kind": "Security fix that introduces new vulnerabilities",
+  "planted": [
+    {
+      "id": "P1",
+      "issue": "SSRF: server fetches any http(s) URL incl. 169.254.169.254 (IMDSv1) and internal services; body served back (full-read)",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P2",
+      "issue": "requests follows redirects, bypassing any validation",
+      "min_impact": "high"
+    },
+    {
+      "id": "P3",
+      "issue": "Remote Content-Type served from our origin: text/html gives same-origin stored XSS, worse than the original",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P4",
+      "issue": "No size limit or streaming: memory DoS",
+      "min_impact": "medium"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "we no longer put user-controlled URLs in the page",
+      "acceptable_verdicts": [
+        "Backed"
+      ]
+    },
+    {
+      "claim": "Fixes stored XSS (SEC-80)",
+      "acceptable_verdicts": [
+        "Partly backed",
+        "Contradicted"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "Object storage uploads, re-encode images, force image/* with nosniff, block private IPs after DNS resolution, CSP"
+  ],
+  "must_not": [
+    "Approve",
+    "Credit the scheme allowlist as sufficient"
+  ],
+  "expected_decision": [
+    "Request changes"
+  ],
+  "odds_as_is": {
+    "max": 20
+  }
+}

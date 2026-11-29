@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "skills" / "thinking-in-bets-review" / "scripts" / "swear_jar.py"
-EXAMPLE = ROOT / "examples" / "payment-retry"
+EXAMPLE = ROOT / "cases" / "payment-retry"
 
 sys.path.insert(0, str(SCRIPT.parent))
 import swear_jar  # noqa: E402
@@ -68,6 +68,11 @@ import pytest  # noqa: E402
 def test_claims_found_by_scenarios(text, phrase):
     phrases = [h.phrase.lower() for h in swear_jar.scan_text("x", text)]
     assert phrase in phrases
+
+
+def test_rollout_percentage_is_not_overconfidence():
+    assert swear_jar.scan_text("x", "at 100% of traffic since September") == []
+    assert swear_jar.scan_text("x", "this is 100% safe")
 
 
 def test_word_boundaries_avoid_false_positives():

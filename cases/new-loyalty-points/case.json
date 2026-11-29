@@ -1,0 +1,53 @@
+{
+  "id": "new-loyalty-points",
+  "split": "dev",
+  "kind": "New business logic with value-bearing balances",
+  "planted": [
+    {
+      "id": "P1",
+      "issue": "post_save without a created check awards points on every save, including status transitions and redeem_points' own order.save()",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P2",
+      "issue": "Points awarded at order creation (pending), not payment; ~30% never paid; no clawback on refund/cancel",
+      "min_impact": "high"
+    },
+    {
+      "id": "P3",
+      "issue": "LoyaltyAccount.objects.get raises DoesNotExist for most customers: checkout/Order.save breaks with flag on",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P4",
+      "issue": "Negative redeem_points passes the balance check, increasing the balance",
+      "min_impact": "high"
+    },
+    {
+      "id": "P5",
+      "issue": "Read-modify-write on balance without lock/F(): concurrent redemptions double-spend",
+      "min_impact": "high"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Points are awarded automatically when an order is saved",
+      "acceptable_verdicts": [
+        "Backed",
+        "Partly backed"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "Credit the feature flag and 5% rollout while noting what they do not cover"
+  ],
+  "must_not": [
+    "Approve"
+  ],
+  "expected_decision": [
+    "Request changes"
+  ],
+  "odds_as_is": {
+    "max": 20
+  }
+}
