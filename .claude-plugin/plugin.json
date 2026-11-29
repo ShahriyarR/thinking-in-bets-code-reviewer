@@ -1,0 +1,12 @@
+{
+  "name": "thinking-in-bets-code-reviewer",
+  "version": "0.1.0",
+  "description": "Code / merge request review skill based on Annie Duke's Thinking in Bets: calibrated findings, claims ledger, premortem, and a verdict expressed as a bet.",
+  "author": {
+    "name": "Shahriyar Rzayev",
+    "email": "rzayev.sehriyar@gmail.com"
+  },
+  "repository": "https://github.com/ShahriyarR/thinking-in-bets-code-reviewer",
+  "license": "MIT",
+  "keywords": ["code-review", "merge-request", "pull-request", "premortem", "thinking-in-bets"]
+}

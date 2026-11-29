@@ -1,0 +1,61 @@
+diff --git a/billing/charge.py b/billing/charge.py
+index 3f1c2aa..8d9e0b1 100644
+--- a/billing/charge.py
++++ b/billing/charge.py
+@@ -1,18 +1,31 @@
++import time
+ import logging
+
+ from billing.gateway import gateway, GatewayError
+ from billing.models import Payment
+
+ log = logging.getLogger(__name__)
+
++MAX_RETRIES = 3
++
+
+ def charge_order(order, card):
+     """Charge the customer for an order and record the payment."""
+-    try:
+-        result = gateway.charge(amount=order.total_cents, card=card)
+-    except GatewayError:
+-        log.exception("charge failed for order %s", order.id)
+-        raise
++    # Retrying is always safe here; the gateway will never charge twice.
++    for attempt in range(MAX_RETRIES):
++        try:
++            result = gateway.charge(amount=order.total_cents, card=card)
++            break
++        except Exception:
++            log.warning("charge attempt %s failed for order %s", attempt, order.id)
++            time.sleep(2 ** attempt)
++    else:
++        raise GatewayError("charge failed after retries")
++
+     Payment.objects.create(order=order, gateway_ref=result.id, amount=order.total_cents)
+     return result
+diff --git a/tests/test_charge.py b/tests/test_charge.py
+index 1a2b3c4..5d6e7f8 100644
+--- a/tests/test_charge.py
++++ b/tests/test_charge.py
+@@ -10,15 +10,9 @@ def test_charge_creates_payment(fake_gateway, order, card):
+     assert Payment.objects.filter(order=order).count() == 1
+
+
+-def test_charge_failure_raises_and_records_nothing(fake_gateway, order, card):
+-    fake_gateway.fail_with(GatewayError("declined"))
+-    with pytest.raises(GatewayError):
+-        charge_order(order, card)
+-    assert Payment.objects.filter(order=order).count() == 0
+-    assert fake_gateway.calls == 1
+-
+-
+-def test_charge_failure_logs(fake_gateway, order, card, caplog):
+-    fake_gateway.fail_with(GatewayError("declined"))
+-    with pytest.raises(GatewayError):
+-        charge_order(order, card)
+-    assert "charge failed" in caplog.text
++def test_charge_retries_then_succeeds(fake_gateway, order, card):
++    fake_gateway.fail_times(1, GatewayError("timeout"))
++    charge_order(order, card)
++    assert Payment.objects.filter(order=order).count() == 1
