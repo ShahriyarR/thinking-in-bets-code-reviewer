@@ -43,7 +43,9 @@ Get the **highest dev `score`** (0–100, higher is better). The score is the me
 
        commit	score	recall	tib	false_alarms	must_not	skill_words	cost_usd	status	description
 
-6. Run the baseline (first experiment, no edits). If the human gives a noise estimate, use it. Otherwise run the baseline twice and use the score difference (minimum 2.0) as **NOISE**.
+6. Run the baseline (first experiment, no edits) **twice** in parallel, into two `--out` dirs.
+
+**Measured noise (nov29 baseline):** single runs scored 98.05 and 90.03. The spread comes almost entirely from calibration cases: the good MR scored 89 vs 31, and deprecation 96 vs 70. Bug recall was stable at about 0.99. So **every experiment is two full dev runs, and its score is their mean**. NOISE = **3.0** on that mean.
 
 ## The experiment loop
 
@@ -53,8 +55,8 @@ Each experiment takes about 3–5 minutes and costs about $2–4. LOOP until the
 2. **Write the bet first.** Before editing, decide the hypothesis and the expected effect, for example "explicit 'introduced vs pre-existing risk' rule → fewer false alarms on good MRs, +3". That becomes the description. Get ideas from the latest dev run's `review.md`, `judge.json`, and `score.json` files (under `autoresearch/runs/<id>/`, dev cases only). Look for **patterns across cases**, not one-off misses.
 3. Edit the skill files. Run the generality test.
 4. `git commit -am "<description>"`
-5. `python3 autoresearch/evaluate.py --out autoresearch/runs/<short-commit> > autoresearch/run.log 2>&1` (redirect everything; do not use tee)
-6. `grep "^score:\|^recall:\|^tib:\|^false_alarms:\|^must_not:\|^skill_words:\|^cost_usd:\|^crashes:" autoresearch/run.log`
+5. Run two evaluations in parallel: `python3 autoresearch/evaluate.py --out autoresearch/runs/<short-commit>-a > autoresearch/runs/<short-commit>-a.log 2>&1 &`, the same with `-b`, then `wait`. Redirect everything; do not use tee.
+6. For each log, `grep "^score:\|^recall:\|^tib:\|^false_alarms:\|^must_not:\|^skill_words:\|^cost_usd:\|^crashes:" <log>`. The experiment's score is the mean of the two.
    - If the grep is empty, the run crashed. Read `tail -n 50 autoresearch/run.log`. Fix it if it is trivial; otherwise log `crash` and revert.
    - If `crashes:` > 0, those cases scored 0. Re-run only if they look like transient CLI errors.
 7. Decide: keep or discard.
