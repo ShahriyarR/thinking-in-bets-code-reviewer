@@ -1,0 +1,55 @@
+diff --git a/billing/refunds.py b/billing/refunds.py
+index 1c9e4a2..7b3d0f5 100644
+--- a/billing/refunds.py
++++ b/billing/refunds.py
+@@ -1,13 +1,20 @@
+-from datetime import timedelta
++from datetime import datetime
+ 
+ from billing.models import Subscription
+ 
+-COOLING_OFF = timedelta(days=14)
+-
+ 
+-def refund_amount(subscription: Subscription, cancelled_at) -> int:
+-    """Full refund inside the 14-day cooling-off period, otherwise nothing."""
+-    if cancelled_at - subscription.started_at < COOLING_OFF:
+-        return subscription.amount_paid_cents
+-    return 0
++def refund_amount(subscription: Subscription, cancelled_at=None) -> int:
++    """Prorated refund for the unused days of the current billing period.
++
++    Product sign-off: PROD-881 (prorated refunds for annual plans).
++    """
++    cancelled_at = cancelled_at or datetime.now()
++    period_days = (subscription.period_end - subscription.period_start).days
++    days_used = (cancelled_at - subscription.period_start).days
++    remaining = period_days - days_used
++    daily_rate = subscription.amount_paid_cents / period_days
++    return round(daily_rate * remaining)
+diff --git a/tests/billing/test_refunds.py b/tests/billing/test_refunds.py
+index 4f2b8c1..a0d6e93 100644
+--- a/tests/billing/test_refunds.py
++++ b/tests/billing/test_refunds.py
+@@ -1,18 +1,15 @@
+-from datetime import timedelta
++from datetime import datetime, timedelta, timezone
+ 
+ from billing.refunds import refund_amount
+ from tests.factories import make_subscription
+ 
+ 
+-def test_full_refund_inside_cooling_off():
+-    sub = make_subscription(amount_paid_cents=12000)
+-    assert refund_amount(sub, sub.started_at + timedelta(days=3)) == 12000
+-
+-
+-def test_no_refund_after_cooling_off():
+-    sub = make_subscription(amount_paid_cents=12000)
+-    assert refund_amount(sub, sub.started_at + timedelta(days=30)) == 0
++def test_prorated_refund_annual():
++    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
++    sub = make_subscription(amount_paid_cents=36500, period_start=start,
++                            period_end=start + timedelta(days=365))
++    daily = 36500 / 365
++    assert refund_amount(sub, start + timedelta(days=100)) == round(daily * 265)

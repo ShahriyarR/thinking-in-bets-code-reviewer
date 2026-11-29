@@ -36,8 +36,8 @@ skills/thinking-in-bets-review/
   principles.md       # 14 principles from the book mapped to review questions
   report-template.md  # the output shape
   scripts/swear_jar.py
-examples/payment-retry/ # sample MR + REVIEW.md showing the skill's output
-tests/                  # tests for swear_jar.py
+examples/               # 12 scenario MRs with grading rubrics, RESULTS.md
+tests/                  # swear_jar + scenario structure tests
 .claude-plugin/plugin.json
 ```
 
@@ -69,10 +69,16 @@ uv run pytest
 
 ## Status
 
-First draft (v0.1). The skill has been checked against one example MR, `examples/payment-retry`,
-comparing a review written without the skill to one written with it. More scenarios are needed:
-refactors, migrations, and MRs that are actually good, to check the reviewer doesn't invent
-risk.
+v0.2. The skill is evaluated against 12 scenario MRs in [`examples/`](examples/README.md), each with a grading rubric:
+- a refactor and a migration
+- a genuinely good MR
+- critical business logic and new business logic
+- a performance change, a deprecation and a removal
+- an incomplete security fix, and a security fix that introduces SSRF
+- a regression caused by changing a shared helper
+- the original payment-retry example
+
+In round 1 (v0.1), reviews found 36 of 45 planted issues fully, 9 partly and none missed. All 11 decisions were correct, including approving the good MR. The weaknesses found there (impact under-rated, blunt claim verdicts, merge risk mixed with plan risk) were fixed in v0.2 and verified in round 2. Details: [`examples/RESULTS.md`](examples/RESULTS.md).
 
 ## License
 

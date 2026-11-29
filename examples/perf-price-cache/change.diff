@@ -1,0 +1,33 @@
+diff --git a/shop/catalog.py b/shop/catalog.py
+index 0e7b3a9..d41c6f2 100644
+--- a/shop/catalog.py
++++ b/shop/catalog.py
+@@ -1,9 +1,12 @@
++from functools import lru_cache
++
+ from shop.models import Product
+ 
+ 
++@lru_cache(maxsize=None)
+ def get_price_cents(product_id: int) -> int:
+     """Current price for a product, including any active flash sale."""
+     product = Product.objects.get(pk=product_id)
+     return product.current_price_cents()
+diff --git a/bench/prices.py b/bench/prices.py
+new file mode 100644
+index 0000000..a8c2e17
+--- /dev/null
++++ b/bench/prices.py
+@@ -0,0 +1,12 @@
++import time
++
++import django
++
++django.setup()
++from shop.catalog import get_price_cents  # noqa: E402
++
++start = time.perf_counter()
++for _ in range(1000):
++    get_price_cents(42)
++elapsed = time.perf_counter() - start
++print(f"{elapsed * 1000:.0f} ms for 1000 calls")

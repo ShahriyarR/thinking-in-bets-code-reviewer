@@ -1,0 +1,24 @@
+diff --git a/shop/money.py b/shop/money.py
+index 2b7c9e0..f1a04d3 100644
+--- a/shop/money.py
++++ b/shop/money.py
+@@ -1,9 +1,9 @@
+-from decimal import Decimal, ROUND_HALF_EVEN
++from decimal import Decimal, ROUND_HALF_UP
+ 
+ 
+ def round_cents(value: Decimal) -> int:
+-    """Round to whole cents. Half-even on purpose: unbiased over millions of
+-    payout conversions (FIN-12). Do not change without Finance."""
+-    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_EVEN))
++    """Round to whole cents."""
++    # Customers expect 2.5 -> 3, like on their calculator (SUPPORT-3021).
++    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+diff --git a/tests/test_invoices.py b/tests/test_invoices.py
+index 8e3d1a2..0c5b7f9 100644
+--- a/tests/test_invoices.py
++++ b/tests/test_invoices.py
+@@ -12,4 +12,4 @@ def test_line_total_rounding():
+     line = make_invoice_line(unit_cents=Decimal("1.25"), qty=2)
+-    assert render_line_total(line) == "0.02"
++    assert render_line_total(line) == "0.03"

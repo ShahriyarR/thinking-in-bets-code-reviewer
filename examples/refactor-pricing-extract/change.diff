@@ -1,0 +1,84 @@
+diff --git a/shop/checkout.py b/shop/checkout.py
+index 4b1e2c0..9a7d3f1 100644
+--- a/shop/checkout.py
++++ b/shop/checkout.py
+@@ -1,14 +1,7 @@
+ from shop.models import Order
++from shop.pricing import PricingService
+ 
+ 
+ def order_total(order: Order) -> int:
+     """Return the order total in cents, after discount and tax."""
+-    subtotal = sum(item.price_cents * item.qty for item in order.items)
+-    discount = 0
+-    if order.coupon and order.coupon.is_active():
+-        discount = min(subtotal * order.coupon.percent // 100,
+-                       order.coupon.max_discount_cents)
+-    taxable = subtotal - discount
+-    tax = taxable * order.region.tax_rate_bp // 10000
+-    return taxable + tax
++    return PricingService(order.region).total(order)
+diff --git a/shop/pricing.py b/shop/pricing.py
+new file mode 100644
+index 0000000..c3f0a12
+--- /dev/null
++++ b/shop/pricing.py
+@@ -0,0 +1,25 @@
++from shop.models import Coupon, Region
++
++
++class PricingService:
++    """Subtotal, discount and tax calculation, extracted from checkout."""
++
++    def __init__(self, region: Region):
++        self.region = region
++
++    def subtotal(self, items) -> int:
++        return sum(i.price_cents * i.qty for i in items)
++
++    def discount(self, subtotal: int, coupon: Coupon) -> int:
++        if not coupon:
++            return 0
++        pct = min(coupon.percent, coupon.max_discount_cents)
++        return subtotal * pct // 100
++
++    def tax(self, amount: int) -> int:
++        return amount * self.region.tax_rate_bp // 10000
++
++    def total(self, order) -> int:
++        subtotal = self.subtotal(order.items)
++        taxable = subtotal - self.discount(subtotal, order.coupon)
++        return taxable + self.tax(taxable)
+diff --git a/tests/test_checkout.py b/tests/test_pricing.py
+similarity index 88%
+rename from tests/test_checkout.py
+rename to tests/test_pricing.py
+index 7e2a1b3..1f4c9d2 100644
+--- a/tests/test_checkout.py
++++ b/tests/test_pricing.py
+@@ -1,5 +1,5 @@
+ import pytest
+-from shop.checkout import order_total
++from shop.pricing import PricingService
+ from tests.factories import make_order, make_coupon, make_region
+ 
+ 
+@@ -8,18 +8,18 @@ def region():
+ 
+ def test_total_without_coupon(region):
+     order = make_order(region=region, items=[(1000, 2)])
+-    assert order_total(order) == 2200
++    assert PricingService(region).total(order) == 2200
+ 
+ 
+ def test_total_with_coupon(region):
+     coupon = make_coupon(percent=10, max_discount_cents=10_000)
+     order = make_order(region=region, items=[(1000, 2)], coupon=coupon)
+-    assert order_total(order) == 1980
++    assert PricingService(region).total(order) == 1980
+ 
+ 
+ def test_tax_rounds_down(region):
+     order = make_order(region=region, items=[(333, 1)])
+-    assert order_total(order) == 366
++    assert PricingService(region).total(order) == 366

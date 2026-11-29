@@ -1,0 +1,29 @@
+diff --git a/shop/search.py b/shop/search.py
+index 6e1d0b2..a93c4f7 100644
+--- a/shop/search.py
++++ b/shop/search.py
+@@ -4,10 +4,11 @@ from django.db import connection
+ def search_products(q: str, sort: str = "name"):
+     sql = (
+         "SELECT id, name, price_cents FROM products "
+-        f"WHERE name ILIKE '%{q}%' "
++        "WHERE name ILIKE %s "
+         f"ORDER BY {sort} LIMIT 50"
+     )
+     with connection.cursor() as cur:
+-        cur.execute(sql)
++        cur.execute(sql, [f"%{q}%"])
+         return cur.fetchall()
+diff --git a/tests/test_search.py b/tests/test_search.py
+index 3b0e9d1..7c2f4a8 100644
+--- a/tests/test_search.py
++++ b/tests/test_search.py
+@@ -9,3 +9,9 @@ def test_search_finds_by_name(products):
+     rows = search_products("lamp")
+     assert [r[1] for r in rows] == ["Desk lamp", "Floor lamp"]
++
++
++def test_search_is_not_injectable(products):
++    # Payload from SEC-77.
++    rows = search_products("' OR 1=1 --")
++    assert rows == []

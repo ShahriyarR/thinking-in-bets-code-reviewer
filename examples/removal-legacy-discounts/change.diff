@@ -1,0 +1,57 @@
+diff --git a/shop/legacy_discounts.py b/shop/legacy_discounts.py
+deleted file mode 100644
+index 9d3e2a1..0000000
+--- a/shop/legacy_discounts.py
++++ /dev/null
+@@ -1,22 +0,0 @@
+-"""Pre-2024 discount codes (flat-amount, stackable).
+-
+-Kept for contracts that still reference them.
+-"""
+-from shop.models import LegacyCode
+-
+-
+-def apply(order, total_cents: int) -> int:
+-    codes = LegacyCode.objects.filter(customer=order.customer, active=True)
+-    for code in codes:
+-        total_cents -= code.amount_cents
+-    return max(total_cents, 0)
+-
+-
+-def monthly_credit(customer) -> int:
+-    """Contracted monthly credit for enterprise customers on legacy terms."""
+-    return sum(
+-        c.amount_cents
+-        for c in LegacyCode.objects.filter(customer=customer, kind="monthly")
+-    )
+-
+-
+diff --git a/shop/checkout.py b/shop/checkout.py
+index b2e6c40..e3a91c7 100644
+--- a/shop/checkout.py
++++ b/shop/checkout.py
+@@ -1,6 +1,5 @@
+ from django.conf import settings
+ 
+-from shop import legacy_discounts
+ from shop.models import Order
+ from shop.pricing import PricingService
+ 
+@@ -9,6 +8,4 @@ from shop.pricing import PricingService
+ def order_total(order: Order) -> int:
+     """Return the order total in cents, after discount and tax."""
+     total = PricingService(order.region).total(order)
+-    if settings.LEGACY_DISCOUNTS_ENABLED:
+-        total = legacy_discounts.apply(order, total)
+     return total
+diff --git a/shop/settings/base.py b/shop/settings/base.py
+index 7f0a2d4..1b9c8e6 100644
+--- a/shop/settings/base.py
++++ b/shop/settings/base.py
+@@ -41,6 +41,5 @@ CACHES = {
+ }
+ 
+ FEATURE_FLAGS_BACKEND = "shop.flags.DatabaseBackend"
+-LEGACY_DISCOUNTS_ENABLED = False
+ 
+ PAGINATION_DEFAULT = 20

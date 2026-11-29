@@ -1,7 +1,7 @@
 # Sample review (produced with the skill)
 
 This is the review a fresh agent wrote for `change.diff` + `MR_DESCRIPTION.md` while following
-`skills/thinking-in-bets-review/SKILL.md`. It has been lightly condensed.
+`skills/thinking-in-bets-review/SKILL.md` **v0.1** (before the impact scale, blast-radius step and steelman slot were added). It has been lightly condensed.
 
 ## The bet
 This MR bets that fewer checkout failures from gateway timeouts are worth the risk of re-sending a money-moving call (`gateway.charge`) up to 3 times. It does so with no idempotency key and no filtering by failure type.

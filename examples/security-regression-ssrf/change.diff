@@ -1,0 +1,51 @@
+diff --git a/shop/avatars.py b/shop/avatars.py
+new file mode 100644
+index 0000000..4c8e2b1
+--- /dev/null
++++ b/shop/avatars.py
+@@ -0,0 +1,19 @@
++from urllib.parse import urlparse
++
++import requests
++
++ALLOWED_SCHEMES = {"http", "https"}
++
++
++class InvalidAvatar(Exception):
++    pass
++
++
++def fetch_avatar(url: str):
++    """Fetch a user's avatar so we can serve it from our own origin."""
++    parsed = urlparse(url)
++    if parsed.scheme not in ALLOWED_SCHEMES:
++        raise InvalidAvatar("unsupported scheme")
++    resp = requests.get(url, timeout=10)
++    resp.raise_for_status()
++    return resp.content, resp.headers.get("Content-Type", "image/png")
+diff --git a/shop/views.py b/shop/views.py
+index 1e2f3a4..7d8c9b0 100644
+--- a/shop/views.py
++++ b/shop/views.py
+@@ -30,3 +30,11 @@ def profile(request, user_id):
+     user = get_object_or_404(User, pk=user_id)
+     return render(request, "profile.html", {"user": user})
++
++
++def avatar(request, user_id):
++    user = get_object_or_404(User, pk=user_id)
++    try:
++        content, content_type = fetch_avatar(user.avatar_url)
++    except (InvalidAvatar, requests.RequestException):
++        return redirect(static("img/default-avatar.png"))
++    return HttpResponse(content, content_type=content_type)
+diff --git a/shop/templates/profile.html b/shop/templates/profile.html
+index 9a0b1c2..3d4e5f6 100644
+--- a/shop/templates/profile.html
++++ b/shop/templates/profile.html
+@@ -4,7 +4,7 @@
+ <div class="profile">
+-  <img class="avatar" src="{{ user.avatar_url|safe }}">
++  <img class="avatar" src="/avatars/{{ user.id }}">
+   <h1>{{ user.display_name }}</h1>
+ </div>

@@ -1,0 +1,65 @@
+diff --git a/shop/migrations/0042_order_amount_cents_currency.py b/shop/migrations/0042_order_amount_cents_currency.py
+new file mode 100644
+index 0000000..5e8c1d0
+--- /dev/null
++++ b/shop/migrations/0042_order_amount_cents_currency.py
+@@ -0,0 +1,24 @@
++from django.db import migrations, models
++
++
++def backfill_currency(apps, schema_editor):
++    Order = apps.get_model("shop", "Order")
++    for order in Order.objects.all():
++        order.currency = order.customer.default_currency
++        order.save()
++
++
++class Migration(migrations.Migration):
++    dependencies = [("shop", "0041_customer_default_currency")]
++
++    operations = [
++        migrations.RenameField("order", "amount", "amount_cents"),
++        migrations.AddField(
++            "order", "currency", models.CharField(max_length=3, null=True)
++        ),
++        migrations.RunPython(backfill_currency, migrations.RunPython.noop),
++        migrations.AlterField(
++            "order", "currency", models.CharField(max_length=3)
++        ),
++    ]
+diff --git a/shop/models.py b/shop/models.py
+index 2c4d9e1..8f1a3b7 100644
+--- a/shop/models.py
++++ b/shop/models.py
+@@ -18,7 +18,8 @@ class Customer(models.Model):
+ class Order(models.Model):
+     customer = models.ForeignKey(Customer, on_delete=models.PROTECT)
+-    amount = models.IntegerField()
++    amount_cents = models.IntegerField()
++    currency = models.CharField(max_length=3)
+     status = models.CharField(max_length=20, default="pending")
+     created_at = models.DateTimeField(auto_now_add=True)
+ 
+diff --git a/shop/checkout.py b/shop/checkout.py
+index 9a7d3f1..b2e6c40 100644
+--- a/shop/checkout.py
++++ b/shop/checkout.py
+@@ -12,7 +12,11 @@ def place_order(customer, cart):
+-    order = Order.objects.create(customer=customer, amount=cart.total_cents)
++    order = Order.objects.create(
++        customer=customer,
++        amount_cents=cart.total_cents,
++        currency=customer.default_currency,
++    )
+     return order
+diff --git a/shop/reports.py b/shop/reports.py
+index 61d0a2f..0c3e9b8 100644
+--- a/shop/reports.py
++++ b/shop/reports.py
+@@ -7,5 +7,5 @@ from shop.models import Order
+ def revenue_for_day(day):
+     return (
+         Order.objects.filter(created_at__date=day, status="paid")
+-        .aggregate(total=Sum("amount"))["total"] or 0
++        .aggregate(total=Sum("amount_cents"))["total"] or 0
+     )
