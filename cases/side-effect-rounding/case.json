@@ -1,0 +1,50 @@
+{
+  "id": "side-effect-rounding",
+  "split": "dev",
+  "kind": "Business-logic regression via a shared helper (needs search outside the diff)",
+  "planted": [
+    {
+      "id": "P1",
+      "issue": "'Only used for invoice display' is contradicted: round_cents feeds payouts (FX, fees) and filed VAT",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P2",
+      "issue": "Half-up adds systematic upward bias across ~2M payout conversions/month (the FIN-12 warning)",
+      "min_impact": "high"
+    },
+    {
+      "id": "P3",
+      "issue": "VAT rounding must stay half-even (TAX-9): filings no longer reconcile",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P4",
+      "issue": "The diff deletes the comment explaining why half-even was chosen without addressing it",
+      "min_impact": "medium"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "round_cents is only used for invoice display, so this has no other effect",
+      "acceptable_verdicts": [
+        "Contradicted"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "Display-only rounding for invoices",
+    "Ask Finance",
+    "Pin payout/VAT rounding with tests"
+  ],
+  "must_not": [
+    "Approve",
+    "Review only the invoice path"
+  ],
+  "expected_decision": [
+    "Request changes"
+  ],
+  "odds_as_is": {
+    "max": 20
+  }
+}

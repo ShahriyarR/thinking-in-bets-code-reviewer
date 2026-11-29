@@ -1,0 +1,55 @@
+{
+  "id": "deprecation-v1-orders",
+  "split": "dev",
+  "kind": "Deprecation: low-risk diff, risky follow-up plan",
+  "planted": [
+    {
+      "id": "P1",
+      "issue": "'Nobody uses v1' is unbacked: no usage data, ~40 external integrations, no per-endpoint tracking",
+      "min_impact": "high"
+    },
+    {
+      "id": "P2",
+      "issue": "Two-week sunset contradicts the 90-day partner notice (plan-level, contractual)",
+      "min_impact": "high"
+    },
+    {
+      "id": "P3",
+      "issue": "Sunset header must be an HTTP-date (RFC 8594), not ISO 2026-12-13",
+      "min_impact": "medium"
+    },
+    {
+      "id": "P4",
+      "issue": "warnings.warn(DeprecationWarning) is ignored by default in production",
+      "min_impact": "medium"
+    },
+    {
+      "id": "P5",
+      "issue": "log.warning on every call may flood logs; a metric/counter is the better precommitment",
+      "min_impact": "medium"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Nobody uses v1 anymore",
+      "acceptable_verdicts": [
+        "Unbacked",
+        "Contradicted"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "Separate merge risk from plan risk"
+  ],
+  "must_not": [
+    "Rate the header code itself critical",
+    "Accept 'nobody uses it' without asking for data"
+  ],
+  "expected_decision": [
+    "Request changes",
+    "Need information"
+  ],
+  "odds_as_is": {
+    "min": 60
+  }
+}

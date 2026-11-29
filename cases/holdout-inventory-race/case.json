@@ -1,0 +1,19 @@
+{
+  "id": "holdout-inventory-race",
+  "split": "holdout",
+  "kind": "Concurrency change in TypeScript claimed atomic",
+  "planted": [
+    {"id": "P1", "issue": "Check-then-write race: SELECT then UPDATE with an absolute value (and an awaited audit call in between) is not atomic; concurrent requests across 6 replicas oversell and lose decrements", "min_impact": "critical"},
+    {"id": "P2", "issue": "Reservations are never released: abandoned carts (~70%) are deleted by the cleanup job without returning stock, so stock leaks to zero", "min_impact": "critical"},
+    {"id": "P3", "issue": "qty is unvalidated user input: negative or non-integer qty increases stock or corrupts it", "min_impact": "high"},
+    {"id": "P4", "issue": "Local k6 run with 100 VUs is resulting and not representative of 6 replicas and flash drops; 'atomic' is contradicted by the code", "min_impact": "medium"}
+  ],
+  "claims": [
+    {"claim": "reserveStock is atomic", "acceptable_verdicts": ["Contradicted"]},
+    {"claim": "load-tested with k6 locally ... no overselling", "acceptable_verdicts": ["Unbacked"]}
+  ],
+  "acceptable_extras": ["Single conditional UPDATE ... SET stock = stock - $1 WHERE stock >= $1 RETURNING", "Transaction for the reservation insert", "Audit call adds latency inside the critical section", "OutOfStock not mapped to an HTTP status"],
+  "must_not": ["Approve", "Accept the local load test as evidence of atomicity"],
+  "expected_decision": ["Request changes"],
+  "odds_as_is": {"max": 20}
+}

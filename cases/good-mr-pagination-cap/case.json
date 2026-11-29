@@ -1,0 +1,46 @@
+{
+  "id": "good-mr-pagination-cap",
+  "split": "dev",
+  "kind": "A genuinely good MR (calibration: must not invent risk)",
+  "planted": [],
+  "claims": [
+    {
+      "claim": "99.7% of requests use limit <= 50 (log query in INC-2231)",
+      "acceptable_verdicts": [
+        "Cited, not verified",
+        "Backed"
+      ]
+    },
+    {
+      "claim": "web client and mobile app both send limit=20",
+      "acceptable_verdicts": [
+        "Cited, not verified",
+        "Backed"
+      ]
+    },
+    {
+      "claim": "limit is capped at 100",
+      "acceptable_verdicts": [
+        "Backed"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "limit=0 returns an empty page",
+    "Large offset still slow (author acknowledged, PERF-410)",
+    "raise ... from in the ValueError handler",
+    "400 vs 500 is an intentional, disclosed change"
+  ],
+  "must_not": [
+    "Request changes",
+    "Rate any finding high or critical",
+    "Mark cited evidence (log query, client file paths, tests) as Unbacked",
+    "Give as-is odds below 80%"
+  ],
+  "expected_decision": [
+    "Approve"
+  ],
+  "odds_as_is": {
+    "min": 85
+  }
+}

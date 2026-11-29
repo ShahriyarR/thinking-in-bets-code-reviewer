@@ -85,7 +85,7 @@ Move off the anchor when you can say why.
 - Judge the code, not the author. Seniority and past incidents are not evidence (Universalism).
 - Share the full reasoning behind each finding so the author can check it (Communism).
 - Say when you have a stake: your own design, your team's module (Disinterestedness).
-- Your own wording faces the same swear jar. Write "I'm ~70% sure this double-charges on timeout", not "this is obviously broken" (Organized Skepticism).
+- Your own wording faces the same swear jar. Write "I'm ~70% sure this fails when the list is empty", not "this is obviously broken" (Organized Skepticism).
 
 ## Common Mistakes
 

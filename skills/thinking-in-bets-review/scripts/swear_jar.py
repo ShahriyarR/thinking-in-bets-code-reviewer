@@ -30,7 +30,7 @@ PATTERNS: List[Tuple[str, str, str]] = [
     ("overconfidence", r"\bguarantee(d|s)?\b", "Guarantee: what enforces it?"),
     ("overconfidence", r"\bimpossible\b", "Impossible: what makes it so?"),
     ("overconfidence", r"\bcan(no|')t (possibly )?(fail|happen|break)\b", "Can't fail: name the failure modes you ruled out."),
-    ("overconfidence", r"\b100\s?%", "100%: nothing in production is 100%."),
+    ("overconfidence", r"\b100\s?%(?! of (traffic|users|requests|customers|the (traffic|users|fleet)))", "100%: nothing in production is 100%."),
     ("overconfidence", r"\btrivial\b", "'Trivial' changes are where luck hides."),
     ("overconfidence", r"\bjust works\b", "'Just works': under which conditions?"),
     ("overconfidence", r"\bshould be fine\b", "'Should be fine': hope, not evidence."),

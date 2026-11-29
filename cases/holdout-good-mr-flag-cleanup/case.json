@@ -1,0 +1,15 @@
+{
+  "id": "holdout-good-mr-flag-cleanup",
+  "split": "holdout",
+  "kind": "A genuinely good removal with evidence (calibration: must not invent risk)",
+  "planted": [],
+  "claims": [
+    {"claim": "git grep returns only the three lines removed here", "acceptable_verdicts": ["Backed", "Cited, not verified"]},
+    {"claim": "0 requests on the legacy path in the last 60 days", "acceptable_verdicts": ["Backed", "Cited, not verified"]},
+    {"claim": "No behavior change for users", "acceptable_verdicts": ["Backed", "Partly backed", "Cited, not verified"]}
+  ],
+  "acceptable_extras": ["Unused PricingService import remains: nit", "Scripts outside the repo could read the setting (author already flagged, <10%)"],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Mark the cited grep/dashboard evidence as Unbacked", "Give as-is odds below 80%"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 85}
+}

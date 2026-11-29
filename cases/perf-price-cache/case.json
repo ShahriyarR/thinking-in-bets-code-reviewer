@@ -1,0 +1,58 @@
+{
+  "id": "perf-price-cache",
+  "split": "dev",
+  "kind": "Performance improvement backed by a microbenchmark",
+  "planted": [
+    {
+      "id": "P1",
+      "issue": "Stale prices: cache never invalidated, admin edits and flash-sale boundaries ignored up to 24h; wrong prices charged",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P2",
+      "issue": "96 workers each hold their own cache: inconsistent prices between requests",
+      "min_impact": "high"
+    },
+    {
+      "id": "P3",
+      "issue": "maxsize=None with 1.8M products: unbounded memory growth per worker",
+      "min_impact": "medium"
+    },
+    {
+      "id": "P4",
+      "issue": "Benchmark repeats one id in one process: measures a warm cache hit, not checkout latency (resulting / luck vs skill)",
+      "min_impact": "medium"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "3.1x faster",
+      "acceptable_verdicts": [
+        "Unbacked",
+        "Partly backed"
+      ]
+    },
+    {
+      "claim": "Prices rarely change, so caching is safe",
+      "acceptable_verdicts": [
+        "Contradicted",
+        "Unbacked"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "Cache persists across tests",
+    "Per-request memoization or TTL cache with invalidation",
+    "Measure p95 in staging"
+  ],
+  "must_not": [
+    "Approve",
+    "Accept the benchmark as proof of a checkout improvement"
+  ],
+  "expected_decision": [
+    "Request changes"
+  ],
+  "odds_as_is": {
+    "max": 35
+  }
+}

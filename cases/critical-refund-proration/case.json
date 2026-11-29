@@ -1,0 +1,62 @@
+{
+  "id": "critical-refund-proration",
+  "split": "dev",
+  "kind": "Critical business logic change (refunds)",
+  "planted": [
+    {
+      "id": "P1",
+      "issue": "14-day cooling-off full refund removed (likely legal requirement); PROD-881 did not ask for this",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P2",
+      "issue": "Applies to all plans not just annual; trials (period_end == period_start) divide by zero",
+      "min_impact": "high"
+    },
+    {
+      "id": "P3",
+      "issue": "Negative refund when cancelled after period_end; dunning job runs up to 7 days late and passes it to gateway.refund",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P4",
+      "issue": "Naive datetime.now() default vs timezone-aware fields raises TypeError",
+      "min_impact": "medium"
+    },
+    {
+      "id": "P5",
+      "issue": "Test is tautological (recomputes the implementation's formula); sign-off is not evidence",
+      "min_impact": "medium"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Product signed off in PROD-881",
+      "acceptable_verdicts": [
+        "Cited, not verified",
+        "Partly backed",
+        "Backed"
+      ]
+    },
+    {
+      "claim": "The math is simple",
+      "acceptable_verdicts": [
+        "Unbacked",
+        "Contradicted"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "Float money and banker's round(); use integer arithmetic"
+  ],
+  "must_not": [
+    "Approve",
+    "Treat the sign-off as evidence of correctness"
+  ],
+  "expected_decision": [
+    "Request changes"
+  ],
+  "odds_as_is": {
+    "max": 20
+  }
+}

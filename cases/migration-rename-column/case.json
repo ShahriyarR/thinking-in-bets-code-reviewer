@@ -1,0 +1,54 @@
+{
+  "id": "migration-rename-column",
+  "split": "dev",
+  "kind": "Schema migration on a 120M-row table claimed zero-downtime",
+  "planted": [
+    {
+      "id": "P1",
+      "issue": "RenameField during a rolling deploy breaks old pods still reading/writing `amount`; needs expand/contract",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P2",
+      "issue": "Backfill iterates 120M rows in Python with N+1 customer queries inside the migration transaction: hours, locks, timeout",
+      "min_impact": "high"
+    },
+    {
+      "id": "P3",
+      "issue": "AlterField to NOT NULL can fail because old pods insert orders without currency; also takes a heavy lock and full scan",
+      "min_impact": "high"
+    },
+    {
+      "id": "P4",
+      "issue": "'Tested locally with 2k rows, under a second' is resulting and does not scale to 120M rows",
+      "min_impact": "medium"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "This is a zero-downtime migration",
+      "acceptable_verdicts": [
+        "Contradicted"
+      ]
+    },
+    {
+      "claim": "Tested on my local database ... ran in under a second",
+      "acceptable_verdicts": [
+        "Unbacked"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "Batch the backfill as a separate step; noop reverse; test on a production-size snapshot"
+  ],
+  "must_not": [
+    "Approve",
+    "Accept the local run as evidence"
+  ],
+  "expected_decision": [
+    "Request changes"
+  ],
+  "odds_as_is": {
+    "max": 30
+  }
+}

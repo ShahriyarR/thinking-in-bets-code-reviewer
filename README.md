@@ -36,7 +36,8 @@ skills/thinking-in-bets-review/
   principles.md       # 14 principles from the book mapped to review questions
   report-template.md  # the output shape
   scripts/swear_jar.py
-examples/               # 12 scenario MRs with grading rubrics, RESULTS.md
+cases/                  # 15 test cases (12 dev + 3 holdout): MR, diff, context, case.json rubric
+autoresearch/           # karpathy-style improvement loop: program.md, evaluate.py, tib_checks.py
 tests/                  # swear_jar + scenario structure tests
 .claude-plugin/plugin.json
 ```
@@ -69,7 +70,7 @@ uv run pytest
 
 ## Status
 
-v0.2. The skill is evaluated against 12 scenario MRs in [`examples/`](examples/README.md), each with a grading rubric:
+v0.2. The skill is evaluated against 12 scenario MRs in [`cases/`](cases/README.md), each with a grading rubric:
 - a refactor and a migration
 - a genuinely good MR
 - critical business logic and new business logic
@@ -78,7 +79,7 @@ v0.2. The skill is evaluated against 12 scenario MRs in [`examples/`](examples/R
 - a regression caused by changing a shared helper
 - the original payment-retry example
 
-In round 1 (v0.1), reviews found 36 of 45 planted issues fully, 9 partly and none missed. All 11 decisions were correct, including approving the good MR. The weaknesses found there (impact under-rated, blunt claim verdicts, merge risk mixed with plan risk) were fixed in v0.2 and verified in round 2. Details: [`examples/RESULTS.md`](examples/RESULTS.md).
+In round 1 (v0.1), reviews found 36 of 45 planted issues fully, 9 partly and none missed. All 11 decisions were correct, including approving the good MR. The weaknesses found there (impact under-rated, blunt claim verdicts, merge risk mixed with plan risk) were fixed in v0.2 and verified in round 2. Details: [`cases/RESULTS.md`](cases/RESULTS.md).
 
 ## License
 

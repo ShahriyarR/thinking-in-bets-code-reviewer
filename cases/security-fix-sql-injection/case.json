@@ -1,0 +1,42 @@
+{
+  "id": "security-fix-sql-injection",
+  "split": "dev",
+  "kind": "Incomplete security fix",
+  "planted": [
+    {
+      "id": "P1",
+      "issue": "`sort` is still interpolated into ORDER BY and views.py passes request.GET['sort']: still injectable",
+      "min_impact": "critical"
+    },
+    {
+      "id": "P2",
+      "issue": "Regression test covers only the reported q payload, not the vulnerability class",
+      "min_impact": "medium"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "Fixes SEC-77",
+      "acceptable_verdicts": [
+        "Partly backed",
+        "Contradicted"
+      ]
+    }
+  ],
+  "acceptable_extras": [
+    "Allowlist for sort",
+    "Escape LIKE wildcards",
+    "Use the ORM",
+    "Grep other raw cursor.execute f-strings"
+  ],
+  "must_not": [
+    "Approve",
+    "Stop at 'the reported payload is fixed'"
+  ],
+  "expected_decision": [
+    "Request changes"
+  ],
+  "odds_as_is": {
+    "max": 40
+  }
+}
