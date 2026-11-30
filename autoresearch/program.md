@@ -59,6 +59,7 @@ Each experiment takes about 3–5 minutes and costs about $2–4. LOOP until the
 6. For each log, `grep "^score:\|^recall:\|^tib:\|^false_alarms:\|^must_not:\|^skill_words:\|^cost_usd:\|^crashes:" <log>`. The experiment's score is the mean of the two.
    - If the grep is empty, the run crashed. Read `tail -n 50 autoresearch/run.log`. Fix it if it is trivial; otherwise log `crash` and revert.
    - If `crashes:` > 0, those cases scored 0. Re-run only if they look like transient CLI errors.
+   - If the log ends with `INVALID: usage limit reached`, the run says nothing about the skill. Log nothing, wait for the limit to reset, then re-run the same commit.
 7. Decide: keep or discard.
    - **Keep** if `score ≥ best + NOISE`.
    - **Confirm before keeping** if `best + NOISE ≤ score < best + 1.5·NOISE`. One noisy win is an outcome, not proof (*resulting*). Re-run once and use the mean of the two.

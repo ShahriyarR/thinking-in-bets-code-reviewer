@@ -68,18 +68,36 @@ for scrutiny, not a gate.
 uv run pytest
 ```
 
+## Improving the skill: autoresearch
+
+`autoresearch/` adapts [karpathy/autoresearch](https://github.com/karpathy/autoresearch) to this skill. In the original, an agent edits `train.py` and keeps the change if `val_bpb` improves. Here, an agent edits the skill's markdown files and keeps the change if a fixed evaluation's **score** improves.
+
+| autoresearch | Here |
+|---|---|
+| `train.py` (agent edits) | `skills/thinking-in-bets-review/*.md` |
+| `prepare.py` (fixed) | `autoresearch/evaluate.py`, `tib_checks.py`, `prompts/`, `cases/` |
+| `val_bpb` | **score** 0–100: severity-weighted bug recall, decision and odds accuracy, Thinking-in-Bets conformance (deterministic checks plus an LLM judge), minus penalties for false alarms and must-not violations |
+| keep / `git reset` | keep if the mean of 2 runs beats the best by the measured noise; otherwise reset |
+| `results.tsv` | same, untracked |
+| `program.md` | `autoresearch/program.md` (human-edited) |
+
+Overfitting guards:
+- three **holdout** cases the agent never sees
+- `tests/test_skill_generality.py`, a deny-list of case-specific terms in the skill
+
+Each evaluation runs the reviewer and the judge headlessly (`claude -p`, no tools). One dev run takes about 2–3 minutes and costs about $1.7.
+
+```bash
+python3 autoresearch/evaluate.py --cases good-mr-pagination-cap   # one case
+python3 autoresearch/evaluate.py                                   # dev split
+python3 autoresearch/evaluate.py --split holdout                   # final check
+```
+
+To start a research run, open Claude Code in this repo and say: *"read autoresearch/program.md and kick off a new experiment"*.
+
 ## Status
 
-v0.2. The skill is evaluated against 12 scenario MRs in [`cases/`](cases/README.md), each with a grading rubric:
-- a refactor and a migration
-- a genuinely good MR
-- critical business logic and new business logic
-- a performance change, a deprecation and a removal
-- an incomplete security fix, and a security fix that introduces SSRF
-- a regression caused by changing a shared helper
-- the original payment-retry example
-
-In round 1 (v0.1), reviews found 36 of 45 planted issues fully, 9 partly and none missed. All 11 decisions were correct, including approving the good MR. The weaknesses found there (impact under-rated, blunt claim verdicts, merge risk mixed with plan risk) were fixed in v0.2 and verified in round 2. Details: [`cases/RESULTS.md`](cases/RESULTS.md).
+v0.2 plus an autoresearch run in progress (branch `autoresearch/nov29`). See [`cases/RESULTS.md`](cases/RESULTS.md) for the manual rounds and the autoresearch log.
 
 ## License
 
