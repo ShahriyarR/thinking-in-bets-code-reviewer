@@ -97,7 +97,13 @@ To start a research run, open Claude Code in this repo and say: *"read autoresea
 
 ## Status
 
-v0.2 plus an autoresearch run in progress (branch `autoresearch/nov29`). See [`cases/RESULTS.md`](cases/RESULTS.md) for the manual rounds and the autoresearch log.
+v0.3, the result of autoresearch run `nov29`:
+
+- **Dev score:** 93.4 → 97.4.
+- **Holdout score:** 94.3 → 96.7. The unseen good MR went from 89 to 100.
+- **Skill size:** 4% longer than v0.2 (2,670 vs 2,564 words), and 5% shorter than the first version that improved the score.
+
+The gains are in calibration (bug recall was already about 0.97). The details, a per-experiment log and the open issues are in [`cases/RESULTS.md`](cases/RESULTS.md).
 
 ## License
 

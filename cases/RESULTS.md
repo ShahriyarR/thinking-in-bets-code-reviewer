@@ -44,21 +44,45 @@ Reviews were written by fresh Sonnet agents following the skill. They could see 
 - All scenarios share one Python/Django codebase. Other languages and frontend code are untested.
 - n = 1 run per scenario. Run-to-run variance has not been measured.
 
-## Autoresearch run `nov29` (in progress)
+## Autoresearch run `nov29`
 
-Setup: reviewer Sonnet, judge Opus, 12 dev cases. Each experiment is the mean of 2 full dev runs. The noise threshold is 3.0, measured from the baseline.
+Setup: reviewer Sonnet, judge Opus, 12 dev cases, 3 holdout cases. Each experiment is the mean of 2 full dev runs. Keep if the mean beats the best by NOISE = 3.0 (measured from the baseline); a tie is kept only if the skill is at least 5% shorter. The full log is in `autoresearch/results.tsv` (untracked).
 
-| Experiment | Score (runs) | Status | What changed |
+| # | Commit | Dev score (runs) | Words | Status | Hypothesis (the bet) |
+|---|---|---|---|---|---|
+| 0 | e03d1d0 | 93.44 (98.05, 90.03, 92.23) | 2564 | baseline | v0.2. Recall about 0.99; all the variance is calibration: good MR 89/31/58, deprecation 96/70/75 |
+| 1 | 0e5b287 | 95.83 (95.02, 96.65) | 2717 | discard | Judge the bet against *not merging*, not perfection. Pre-existing or disclosed risk is not counted. Speculation is weighed by expected value |
+| 2 | 9108ec0 | 91.96 (94.14, 89.78) | 2770 | discard | + an uncertain consequence stays a finding; problems raised earlier must become findings. **One run approved an incomplete security fix as "pre-existing"** |
+| 3 | dead2b5 | 95.36 (97.90, 92.82) | 2816 | discard | + pre-existing risk counts if the MR claims to fix it, edits it, or depends on it (false assurance) |
+| 4 | a023c5b | **97.03** (96.46, 96.81, 97.82) | 2812 | **keep** | The same rules as output buckets: findings ≥70%, open questions ≤50% (no impact, never block), nits, pre-existing. Confirmed by a third run |
+| 5 | 2691290 | 97.18 (96.28, 98.09) | 2862 | discard | + impact is the harm *if true* (uncertainty only in confidence); money-equivalents count as money. Fixed loyalty (93→99), but within noise |
+| 6 | 2332c3a | 97.29 (97.22, 97.37) | 2900 | discard | + exp5, + the pre-change code is evidence about unseen code. No false alarms or must-not violations, but within noise and longer |
+| 7 | 0cf05a9 | **97.43** (97.74, 97.13) | **2670** | **keep** | exp6's rules with the redundant Common Mistakes table and repetition removed: −5% words at equal score (simplicity) |
+
+### Holdout (never seen by the loop)
+
+| Skill | Holdout score (runs) | Must-not violations | Unseen good MR |
 |---|---|---|---|
-| baseline v0.2 | **94.04** (98.05, 90.03) | keep | none. Recall about 0.99; the variance comes entirely from calibration (good MR 89 vs 31, deprecation 96 vs 70) |
-| exp1 | 95.83 (95.02, 96.65) | discard | Judge the bet against *not merging*. Pre-existing or disclosed risk not counted. Speculation weighed by expected value. Calibration improved; recall dipped |
-| exp2 | 91.96 (94.14, 89.78) | discard | + an uncertain consequence stays a finding; problems raised earlier must become findings. One run **approved an incomplete security fix** because the hole was "pre-existing" |
-| exp3 | 95.36 (97.90, 92.82) | discard | + pre-existing risk counts when the MR claims to fix it, edits it, or depends on it (false assurance). All bug cases solid |
-| exp4 | 96.63 (96.46, 96.81) | **pending** | Same rules as separate output buckets: findings ≥70%, open questions ≤50% (no impact, never block), nits, pre-existing. No must-not violations, run spread 0.35. The tie-break run hit the usage limit; a partial third run scored deprecation 67 again |
+| v0.2 baseline (e03d1d0) | 94.27 (94.27, 94.27) | 1 per run | 89.2 / 89.2 |
+| final (0cf05a9) | **96.72** (97.86, 95.58) | 0 | **100 / 100** |
 
-Holdout baseline (v0.2): **94.27** (94.27, 94.27).
+The improvement carries over in the same direction as dev (calibration), so there is no sign of overfitting.
 
-What the loop has learned so far:
-- The skill already catches the planted bugs. The remaining errors are **calibration**: rating pre-existing, disclosed or speculative risk as high or critical, and dragging the odds to the worst case.
-- Grounding calibration in the book's own logic works: compare the bet with the alternative of *not merging*, and weigh uncertain findings by expected value. A pre-existing risk counts again when the MR *claims* to fix it.
-- Next hypothesis (exp5): impact is the harm *if the finding is true*. All uncertainty goes into confidence and is never also discounted from impact. Money-equivalent balances count as money.
+### What the loop learned
+
+1. **Bug-finding was already saturated.** Recall was about 0.96–0.99 throughout. The gains came from **calibration**: not inventing or inflating risk on good changes, and not letting speculation drive the verdict.
+2. **The fixes that worked come straight from the book.**
+   - Compare the bet with its alternative (not merging), not with perfection.
+   - Weigh uncertain findings by expected value, not by worst case.
+   - A pre-existing risk counts again when the MR *claims* to fix it, because merging would create false assurance.
+   - Uncertainty belongs in confidence, never also discounted from impact.
+3. **Structure beat prose.** The same rules failed as a paragraph (exp1–3) and worked as separate template buckets (exp4). Reviewers follow the slots they fill in.
+4. **Noise is the main obstacle.** Single runs of the same skill differed by 8 points. Without the 2-run mean and the third-run tie-break, exp1 or exp3 would have been kept on luck.
+
+### Open issues and next hypotheses
+
+- **Untrusted input in visible code demoted to an open question** (holdout inventory race, both baseline and final). The reviewer suspects validation exists in unseen code. Candidate rule: user input reaching a sink with no visible validation is a finding, and possible upstream validation only lowers its confidence. It must be tested with **new** holdout cases, because this one has now informed the hypothesis.
+- **Impact hedging** (exp5's rule) helped its target cases but needs more runs to show a gain above noise.
+- **The dev metric is near its ceiling** (97.4/100). Further progress needs harder cases: more languages, frontend code, subtler good MRs.
+
+Total cost of the run: about $40 in `claude -p` calls (reviewer plus judge).
