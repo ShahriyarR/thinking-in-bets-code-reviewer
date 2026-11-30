@@ -11,31 +11,22 @@ Every merge request is a **bet**: the author is wagering that the change is wort
 
 Based on Annie Duke's *Thinking in Bets*. Principle-by-principle mapping and review questions: `principles.md`. Report shape: `report-template.md`.
 
-**Core rule:** every finding carries a confidence and an impact, and every claim in the MR is treated as a bet the author has to back with evidence.
-
 ## Workflow
 
-1. **Gather.** Read the diff, the MR description, commit messages, and the linked issue. Record which of these you had in the report's *Inputs* line. If the MR involves deadlines, note today's date (run `date`). Then scan for overconfident and outcome-based language (paths are relative to this skill's directory):
-   ```bash
-   # branch
-   git diff main...HEAD | python3 <skill-dir>/scripts/swear_jar.py - --text <description-file>
-   # patch file
-   python3 <skill-dir>/scripts/swear_jar.py change.diff --text <description-file>
-   ```
-   Hits are prompts for scrutiny, not findings. Diff line numbers refer to the new file.
+1. **Gather.** Read the diff, the MR description, commit messages, and the linked issue. Record which of these you had in the report's *Inputs* line. If the MR involves deadlines, note today's date (run `date`). Then scan for overconfident and outcome-based language with `git diff main...HEAD | python3 <skill-dir>/scripts/swear_jar.py - --text <description-file>`. For a patch file, pass its path instead of `-`. Hits are prompts for scrutiny, not findings. Diff line numbers refer to the new file.
 2. **Blast radius.** Search the repo for every function, constant, setting, flag, and schema field the diff changes or removes. Include jobs, config, tenant overrides, and templates. Callers outside the diff are where side-effect regressions hide.
-3. **Name the bet and steelman it.** One sentence: "This MR bets that ⟨benefit⟩ is worth ⟨risk/cost⟩." Then the strongest case for the author's approach. List the alternatives the author considered. None stated → ask. If the MR is one step of a larger plan (a later deletion, a phased rollout, a multi-step migration), name the plan's bet separately.
+3. **Name the bet and steelman it.** One sentence: "This MR bets that ⟨benefit⟩ is worth ⟨risk/cost⟩." Then the strongest case for the author's approach. List the alternatives the author considered. None stated → ask. If the MR is one step of a larger plan (a later deletion, a phased rollout), name the plan's bet separately.
 4. **Claims ledger ("Wanna bet?").** Pull every factual claim from the description, comments, docstrings, and test names. Give each one verdict:
    - **Backed:** the diff or the repo shows it, and you can point to the line or test.
    - **Partly backed:** true for part of the claim. Say which part.
    - **Cited, not verified:** the author points to specific, checkable evidence outside your reach (a log query, a ticket, a file in another repo). Treat it as provisional, not as a red flag.
    - **Unbacked:** no evidence offered, or the evidence offered could exist even if the claim were false.
    - **Contradicted:** something in the diff or repo shows it is false. Quote it.
-5. **Resulting check.** Flag every argument from outcome ("tested locally", "worked last time", "no incidents so far", "CI is green"). For each test that backs a claim, ask: *could this test fail if the code were wrong?* Name the reason when it couldn't: it recomputes the implementation's formula, it only exercises the happy path, its inputs never reach the edge case, or it was deleted or loosened.
+5. **Resulting check.** Flag every argument from outcome ("tested locally", "worked last time", "CI is green"). For each test that backs a claim, ask: *could this test fail if the code were wrong?* Name the reason when it couldn't: it recomputes the implementation's formula, it only exercises the happy path, its inputs never reach the edge case, or it was deleted or loosened.
 6. **Premortem.** Assume it is six months later and this MR caused an incident. Write the three most likely incident headlines. Then backcast: what must be true for the bet to pay off?
 7. **Findings as bets.** Compare the bet with its alternative, which is not merging, not with perfection. Sort every concern into one of these buckets:
    - **Finding** (≥ 70% confidence): a risk this diff introduces or makes worse, shown by the diff or the repo. If the change is visible and only its consequence is uncertain, it is still a finding: put that uncertainty into the confidence. Give each one a confidence, an impact, evidence, and *what would change my mind*. Rank by confidence × impact.
-   - **Open question** (≤ 50% confidence, or the evidence would be in code you cannot see): the question that settles it, and what you would do if the answer is yes. No impact rating.
+   - **Open question** (≤ 50% confidence, or the evidence would be in code you cannot see): the question that settles it, and what you would do if the answer is yes. No impact rating. Before raising one about unseen code, use what the visible code already implies about it. If the old code used it the same way and worked, that is evidence it behaves, so lower your confidence accordingly.
    - **Nit**: low impact, any confidence.
    - **Pre-existing or disclosed**: a risk that exists without this diff, or that the author disclosed and scoped out. It counts as a finding only if the MR claims to fix it, edits the code that carries it, or its goal depends on it, because merging would then create false assurance.
 
@@ -63,12 +54,12 @@ Based on Annie Duke's *Thinking in Bets*. Principle-by-principle mapping and rev
 
 | Impact | Meaning |
 |---|---|
-| Critical | Money moved wrongly at scale; legal, contractual, or compliance breach; crash or data loss on a main path (checkout, orders, login); security hole. |
+| Critical | Money or money-equivalents (credits, stored balances) moved wrongly at scale; legal, contractual, or compliance breach; crash or data loss on a main path (checkout, orders, login); security hole. |
 | High | Wrong result or crash for a subset of users or on a secondary path; silent data inconsistency. |
 | Medium | Degraded latency or operability; misleading logs or metrics; maintainability trap. |
 | Low | Style, naming, minor clarity. |
 
-A crash on a main path is never medium.
+A crash on a main path is never medium. Rate impact as the harm *if the finding is true*. All uncertainty goes into confidence: never lower impact because you are unsure, because that counts the doubt twice. "High, or critical if X" means: decide what X is, then put your doubt about X into the confidence.
 
 **Verdict odds** ("ships without an incident") are free-form estimates in 5% steps. Anchors:
 
@@ -91,17 +82,3 @@ Only findings set the anchor. An open question moves the odds by about its proba
 - Share the full reasoning behind each finding so the author can check it (Communism).
 - Say when you have a stake: your own design, your team's module (Disinterestedness).
 - Your own wording faces the same swear jar. Write "I'm ~70% sure this fails when the list is empty", not "this is obviously broken" (Organized Skepticism).
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---|---|
-| Findings with no confidence or impact | Every finding gets both. No exceptions for "obvious" ones. |
-| Accepting "tests pass" as proof of a claim | Run the step-5 question on each test. Check for deleted or weakened tests. |
-| Reviewing only the diff | Run step 2. Removed and changed symbols have callers. |
-| Marking cited external evidence as Unbacked | Use "Cited, not verified". Save Unbacked for claims with no evidence. |
-| One number mixing merge risk and plan risk | Give separate odds for the plan. |
-| Under-rating impact | Use the impact table. A crash or wrong money on a main path is critical. |
-| Counting pre-existing or disclosed risk against the diff | Ask: is this worse than not merging? If not, list it under "Pre-existing or disclosed". |
-| Nits drowning critical issues | Rank by confidence × impact. Low-impact items go under one "Nits" heading. |
-| Skipping the premortem on "simple" diffs | Small diffs on risky paths are where luck hides. |
