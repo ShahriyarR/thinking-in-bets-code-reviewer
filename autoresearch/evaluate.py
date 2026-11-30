@@ -126,6 +126,11 @@ def claude(prompt: str, system: str, model: str, schema: Optional[dict] = None, 
     raise RuntimeError(last_err)
 
 
+def is_usage_limit(message: str) -> bool:
+    m = message.lower()
+    return "hit your" in m and "limit" in m or "rate limit" in m or "usage limit" in m
+
+
 # ---------------------------------------------------------------- scoring
 
 def odds_ok(case: dict, odds: Optional[int]) -> float:
@@ -210,6 +215,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     results: Dict[str, Dict[str, object]] = {}
+    limit_hit = False
     with cf.ThreadPoolExecutor(max_workers=args.jobs) as ex:
         futs = {ex.submit(run_case, c, out_dir, args): c["id"] for c in cases}
         for fut in cf.as_completed(futs):
@@ -218,6 +224,10 @@ def main(argv: Optional[List[str]] = None) -> int:
                 results[cid] = fut.result()
             except Exception as e:  # noqa: BLE001
                 results[cid] = {"score": 0.0, "crash": str(e)[:300], "cost_usd": 0.0}
+                if is_usage_limit(str(e)) and not limit_hit:
+                    limit_hit = True
+                    for f in futs:
+                        f.cancel()
             r = results[cid]
             print(f"case {cid:32s} score={r['score']:6.2f} recall={r.get('recall', 0):.2f} "
                   f"tib={r.get('tib', 0):.2f} decision={r.get('decision')} odds={r.get('odds')} "
@@ -239,6 +249,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         "out": str(out_dir),
     }
     (out_dir / "summary.json").write_text(json.dumps({"summary": summary, "cases": results}, indent=2, default=str))
+    if limit_hit:
+        # A usage limit says nothing about the skill: the run is invalid, not a low score.
+        print("---\nINVALID: usage limit reached; re-run this experiment after the limit resets.")
+        return 3
     print("---")
     for k, v in summary.items():
         print(f"{k}: {v}")

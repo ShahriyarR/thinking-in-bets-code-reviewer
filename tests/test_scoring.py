@@ -72,3 +72,9 @@ def test_mr_bundle_never_leaks_rubric():
     bundle = evaluate.mr_bundle(case)
     assert "case.json" not in bundle
     assert case["planted"][0]["issue"] not in bundle
+
+
+def test_usage_limit_is_detected_as_invalid_run():
+    assert evaluate.is_usage_limit("You've hit your 5-hour limit · resets 7:10pm (Europe/Berlin)")
+    assert evaluate.is_usage_limit("API Error: rate limit exceeded")
+    assert not evaluate.is_usage_limit("empty output")

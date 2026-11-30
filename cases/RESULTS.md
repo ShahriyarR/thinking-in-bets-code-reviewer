@@ -43,3 +43,22 @@ Reviews were written by fresh Sonnet agents following the skill. They could see 
 - As-is odds still bunch at 5–15% for clearly broken MRs. That is expected: those MRs are broken.
 - All scenarios share one Python/Django codebase. Other languages and frontend code are untested.
 - n = 1 run per scenario. Run-to-run variance has not been measured.
+
+## Autoresearch run `nov29` (in progress)
+
+Setup: reviewer Sonnet, judge Opus, 12 dev cases. Each experiment is the mean of 2 full dev runs. The noise threshold is 3.0, measured from the baseline.
+
+| Experiment | Score (runs) | Status | What changed |
+|---|---|---|---|
+| baseline v0.2 | **94.04** (98.05, 90.03) | keep | none. Recall about 0.99; the variance comes entirely from calibration (good MR 89 vs 31, deprecation 96 vs 70) |
+| exp1 | 95.83 (95.02, 96.65) | discard | Judge the bet against *not merging*. Pre-existing or disclosed risk not counted. Speculation weighed by expected value. Calibration improved; recall dipped |
+| exp2 | 91.96 (94.14, 89.78) | discard | + an uncertain consequence stays a finding; problems raised earlier must become findings. One run **approved an incomplete security fix** because the hole was "pre-existing" |
+| exp3 | 95.36 (97.90, 92.82) | discard | + pre-existing risk counts when the MR claims to fix it, edits it, or depends on it (false assurance). All bug cases solid |
+| exp4 | 96.63 (96.46, 96.81) | **pending** | Same rules as separate output buckets: findings ≥70%, open questions ≤50% (no impact, never block), nits, pre-existing. No must-not violations, run spread 0.35. The tie-break run hit the usage limit; a partial third run scored deprecation 67 again |
+
+Holdout baseline (v0.2): **94.27** (94.27, 94.27).
+
+What the loop has learned so far:
+- The skill already catches the planted bugs. The remaining errors are **calibration**: rating pre-existing, disclosed or speculative risk as high or critical, and dragging the odds to the worst case.
+- Grounding calibration in the book's own logic works: compare the bet with the alternative of *not merging*, and weigh uncertain findings by expected value. A pre-existing risk counts again when the MR *claims* to fix it.
+- Next hypothesis (exp5): impact is the harm *if the finding is true*. All uncertainty goes into confidence and is never also discounted from impact. Money-equivalent balances count as money.
