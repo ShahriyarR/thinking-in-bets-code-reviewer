@@ -29,15 +29,21 @@ This MR bets that <benefit> is worth <risk/cost>.
 3. ...
 **For this bet to pay off, these must hold:** <assumptions>
 
-## Findings (ranked by confidence × impact)
+## Findings (≥ 70% confidence; ranked by confidence × impact)
 ### 1. <title> — confidence ~N%, impact <medium|high|critical>
 `path/to/file.ext:LINE`
-<what happens, under what conditions, with evidence; for ≤50%, open with the settling question>
+<what happens, under what conditions, with evidence>
 **Would change my mind:** <fact or test that would show it's fine>
 **Suggested change:** <concrete fix>
 
+### Open questions (≤ 50% confidence or unseen code; no impact rating)
+- <question that settles it> — ~N% — if yes: <what to do>
+
 ### Nits (low impact, any confidence)
 - <one line each>
+
+### Pre-existing or disclosed (not counted)
+- <risk the diff does not introduce or worsen, or that the author disclosed; one line each>
 
 ## Existing guardrails
 - <author's safeguard> — covers findings <N>; does not cover <M> because <reason>

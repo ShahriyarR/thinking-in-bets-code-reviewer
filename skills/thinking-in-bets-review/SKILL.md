@@ -33,7 +33,13 @@ Based on Annie Duke's *Thinking in Bets*. Principle-by-principle mapping and rev
    - **Contradicted:** something in the diff or repo shows it is false. Quote it.
 5. **Resulting check.** Flag every argument from outcome ("tested locally", "worked last time", "no incidents so far", "CI is green"). For each test that backs a claim, ask: *could this test fail if the code were wrong?* Name the reason when it couldn't: it recomputes the implementation's formula, it only exercises the happy path, its inputs never reach the edge case, or it was deleted or loosened.
 6. **Premortem.** Assume it is six months later and this MR caused an incident. Write the three most likely incident headlines. Then backcast: what must be true for the bet to pay off?
-7. **Findings as bets.** For each issue: confidence, impact (see the scales below), evidence, and *what would change my mind*. Rank by confidence × impact. Low-impact issues go under "Nits" at any confidence. At 50% confidence or below, open the finding with the question that would settle it, then give the suggested change in case the answer is yes.
+7. **Findings as bets.** Compare the bet with its alternative, which is not merging, not with perfection. Sort every concern into one of these buckets:
+   - **Finding** (≥ 70% confidence): a risk this diff introduces or makes worse, shown by the diff or the repo. If the change is visible and only its consequence is uncertain, it is still a finding: put that uncertainty into the confidence. Give each one a confidence, an impact, evidence, and *what would change my mind*. Rank by confidence × impact.
+   - **Open question** (≤ 50% confidence, or the evidence would be in code you cannot see): the question that settles it, and what you would do if the answer is yes. No impact rating.
+   - **Nit**: low impact, any confidence.
+   - **Pre-existing or disclosed**: a risk that exists without this diff, or that the author disclosed and scoped out. It counts as a finding only if the MR claims to fix it, edits the code that carries it, or its goal depends on it, because merging would then create false assurance.
+
+   Every problem the diff introduces that you raised in steps 4–6 lands in one of these buckets: a contradicted claim, a test that cannot fail, or a premortem mechanism.
 8. **Credit existing guardrails.** For each safeguard the author already has (a flag, a staged rollout, tests, a rollback plan), say which findings it covers and which it does not.
 9. **Precommitments (Ulysses contracts).** Propose guardrails that cap the downside if the bet loses: tests that pin the behavior, feature flags, idempotency keys, alerts, limits, rollback plans.
 10. **Reconnaissance.** List what you did not check and which information would most change your verdict.
@@ -49,8 +55,7 @@ Based on Annie Duke's *Thinking in Bets*. Principle-by-principle mapping and rev
 
 | Bucket | Meaning |
 |---|---|
-| 10% / 30% | Suspicion. Phrase it as a question. |
-| 50% | Coin flip. Phrase it as a question. |
+| 10% / 30% / 50% | Suspicion or coin flip. Goes under Open questions. |
 | 70% / 90% | Likely, with evidence. |
 | 99% | Provable from the code alone. Give the concrete input that triggers it. |
 
@@ -73,10 +78,10 @@ A crash on a main path is never medium.
 | High findings only | 30–60% |
 | Medium or low findings only | ≥ 70% |
 
-Move off the anchor when you can say why.
+Only findings set the anchor. An open question moves the odds by about its probability × harm (expected value), never to its worst case. Pre-existing or disclosed risks do not move them at all. Move off the anchor when you can say why.
 
 **Decision:**
-- **Request changes:** any finding with confidence ≥ 70% and impact high or critical. This includes plan-level findings, which are rated by the harm they cause when the plan executes.
+- **Request changes:** any finding with impact high or critical. Open questions never trigger this on their own. This includes plan-level findings, which are rated by the harm they cause when the plan executes.
 - **Need information:** the verdict hinges on a Reconnaissance item you could not check.
 - **Approve:** otherwise.
 
@@ -97,5 +102,6 @@ Move off the anchor when you can say why.
 | Marking cited external evidence as Unbacked | Use "Cited, not verified". Save Unbacked for claims with no evidence. |
 | One number mixing merge risk and plan risk | Give separate odds for the plan. |
 | Under-rating impact | Use the impact table. A crash or wrong money on a main path is critical. |
+| Counting pre-existing or disclosed risk against the diff | Ask: is this worse than not merging? If not, list it under "Pre-existing or disclosed". |
 | Nits drowning critical issues | Rank by confidence × impact. Low-impact items go under one "Nits" heading. |
 | Skipping the premortem on "simple" diffs | Small diffs on risky paths are where luck hides. |
