@@ -1,0 +1,26 @@
+diff --git a/requirements/base.txt b/requirements/base.txt
+index 716ce6e..57fe148 100644
+--- a/requirements/base.txt
++++ b/requirements/base.txt
+@@ -34,7 +34,7 @@ psycopg[binary]==3.2.3
+     # via -r requirements/base.in
+ python-dateutil==2.9.0.post0
+     # via botocore
+-requests==2.32.3
++requests==2.32.4
+     # via
+     #   -r requirements/base.in
+     #   stripe
+diff --git a/requirements/dev.txt b/requirements/dev.txt
+index db93d72..03271ad 100644
+--- a/requirements/dev.txt
++++ b/requirements/dev.txt
+@@ -49,7 +49,7 @@ pytest-cov==5.0.0
+     # via -r requirements/dev.in
+ pytest-django==4.9.0
+     # via -r requirements/dev.in
+-requests==2.32.3
++requests==2.32.4
+     # via
+     #   -c requirements/base.txt
+     #   responses

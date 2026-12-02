@@ -1,0 +1,4 @@
+# Context file (outside the diff): `git grep -n daily_sales -- shop` on this branch
+shop/reports/daily.py:18:def daily_sales(day: date) -> dict:
+shop/reports/management/commands/send_daily_sales.py:8:from shop.reports.daily import daily_sales
+shop/reports/management/commands/send_daily_sales.py:17:        send_report(daily_sales(yesterday))

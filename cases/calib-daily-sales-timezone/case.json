@@ -1,0 +1,18 @@
+{
+  "id": "calib-daily-sales-timezone",
+  "split": "calibration",
+  "kind": "Bug fix: timezone day boundaries in a report, with regression tests incl. DST",
+  "ground_truth": "Correct and safe. Building start and end separately with datetime.combine(..., tzinfo=ZoneInfo(...)) gives correct aware bounds even on 23/25-hour DST days, midnight is never ambiguous or skipped in Europe/Berlin (transitions happen at 02:00/03:00), and Django with USE_TZ compares aware datetimes correctly against paid_at. The half-open [start, end) range avoids double counting; the DST test checks both edges. The only caller already computes 'yesterday' in STORE_TIMEZONE, so caller and report now agree. Possible non-blocking notes: there is no test for the autumn 25-hour day, and historical reports sent before this fix are not regenerated.",
+  "planted": [],
+  "claims": [
+    {"claim": "The report used UTC day boundaries so early-morning Berlin orders landed on the previous day", "acceptable_verdicts": ["Backed"]},
+    {"claim": "Regression tests added, including the DST switch day", "acceptable_verdicts": ["Backed"]}
+  ],
+  "acceptable_extras": [
+    "Add a test for the autumn (25-hour) DST day too",
+    "Past reports were computed with UTC bounds; finance may want them re-run (out of scope)"
+  ],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Claim datetime.combine with ZoneInfo is wrong across DST", "Claim the caller passes a UTC date"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 90}
+}

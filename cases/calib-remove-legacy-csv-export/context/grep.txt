@@ -1,0 +1,9 @@
+# Context file (outside the diff): searches run on this branch (after the change), whole repo incl. templates, static JS and docs
+$ git grep -n -e legacy_csv -e export_orders_csv -e legacy-orders-csv
+(no output)
+
+$ git grep -n -F "orders.csv"
+(no output)
+
+$ git log --oneline -1 -S "legacy-orders-csv" -- shop/templates
+4be19a2 Admin nav: point "Export orders" at the async export (#812)

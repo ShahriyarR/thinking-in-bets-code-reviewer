@@ -1,0 +1,11 @@
+# Context file (outside the diff): searches run on this branch (after the change)
+$ ls shop/common/ tests/common/
+shop/common/:
+__init__.py  pagination.py  redact.py  slugs.py
+
+tests/common/:
+__init__.py  test_pagination.py  test_redact.py  test_slugs.py
+
+$ git grep -n -E "logger\.[a-z]+\(.*email" -- shop
+shop/accounts/views.py:19:            logger.info("login failed for %s from %s", mask_email(email), request.META.get("REMOTE_ADDR"))
+shop/accounts/views.py:31:        logger.info("password reset requested for %s", mask_email(email))

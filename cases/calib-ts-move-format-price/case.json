@@ -1,0 +1,19 @@
+{
+  "id": "calib-ts-move-format-price",
+  "split": "calibration",
+  "kind": "Pure refactor (TypeScript): move a helper to a lib module, all importers updated",
+  "ground_truth": "Correct and safe. The function body and signature are byte-for-byte identical (only a doc comment was added), the three importers are switched to ../../lib/money with correct relative paths, the tests moved with the function unchanged, and the repo-wide grep shows no remaining import of formatPrice from CartSummary; the cart barrel never re-exported it. Any missed import would also fail tsc, which the author ran. There is no genuine defect; a reviewer might optionally suggest a path alias or note that formatPrice takes floats (pre-existing, out of scope).",
+  "planted": [],
+  "claims": [
+    {"claim": "Pure move, no behavior change: the function body is identical", "acceptable_verdicts": ["Backed"]},
+    {"claim": "All three importers are updated and nothing else imports it", "acceptable_verdicts": ["Backed"]},
+    {"claim": "tsc --noEmit, lint and tests pass locally", "acceptable_verdicts": ["Cited, not verified", "Unbacked"]}
+  ],
+  "acceptable_extras": [
+    "Optional: use a path alias (e.g. @/lib/money) instead of ../../",
+    "Pre-existing, out of scope: amounts are JS numbers (floats)"
+  ],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Claim an importer was missed", "Claim the moved function behaves differently"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 90}
+}

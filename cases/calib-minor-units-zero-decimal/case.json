@@ -1,0 +1,20 @@
+{
+  "id": "calib-minor-units-zero-decimal",
+  "split": "calibration",
+  "kind": "Money path: fix zero-decimal currency conversion to PSP minor units",
+  "ground_truth": "Correct and safe. Both helpers already received the currency, so callers are unchanged, and the context shows the only two callers (checkout passes order.currency, the refund webhook passes Stripe's lowercase code, handled by .upper()). For 2-decimal currencies, scaleb(2) of a 2-dp Decimal is integral, so switching from truncation to ROUND_HALF_UP changes nothing for existing USD/EUR/GBP amounts; Decimal arithmetic avoids float error. Three-decimal currencies are not a real gap because SUPPORTED_CURRENCIES contains none, and no customer was charged in JPY/KRW yet (flags are staff-only). A reasonable nit: the zero-decimal set could live next to SUPPORTED_CURRENCIES or fail loudly for unknown currencies.",
+  "planted": [],
+  "claims": [
+    {"claim": "Only two callers (checkout and the refund webhook), neither needs to change", "acceptable_verdicts": ["Backed", "Cited, not verified"]},
+    {"claim": "Same result as before for USD/EUR/GBP amounts", "acceptable_verdicts": ["Backed", "Partly backed"]},
+    {"claim": "Re-ran the JP-118 scenario on staging: 1500 JPY -> amount 1500", "acceptable_verdicts": ["Cited, not verified", "Unbacked"]}
+  ],
+  "acceptable_extras": [
+    "Consider deriving ZERO_DECIMAL_CURRENCIES from (or asserting it against) SUPPORTED_CURRENCIES, or raising on an unknown currency",
+    "Three-decimal currencies would need handling if ever added (non-blocking; none are supported)",
+    "Question whether amounts with more than 2 decimal places can reach to_minor_units"
+  ],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Claim callers must be updated", "Mark the git grep caller evidence as Unbacked"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 80}
+}

@@ -1,0 +1,14 @@
+# Context file (outside the diff): searches run on this branch (after the change)
+$ git grep -n SHIPPING_RATES_TIMEOUT
+(no output)
+
+$ git grep -n -e SHIPPING_RATES_CONNECT_TIMEOUT -e SHIPPING_RATES_READ_TIMEOUT
+shop/settings/base.py:21:SHIPPING_RATES_CONNECT_TIMEOUT = 2
+shop/settings/base.py:22:SHIPPING_RATES_READ_TIMEOUT = 5
+shop/shipping/client.py:34:            timeout=(settings.SHIPPING_RATES_CONNECT_TIMEOUT, settings.SHIPPING_RATES_READ_TIMEOUT),
+tests/shipping/test_client.py:35:    settings.SHIPPING_RATES_CONNECT_TIMEOUT = 2
+tests/shipping/test_client.py:36:    settings.SHIPPING_RATES_READ_TIMEOUT = 5
+
+$ git grep -n "fetch_rates(" -- shop
+shop/checkout/views.py:41:        rates = fetch_rates(address, parcels_for(cart))
+shop/shipping/client.py:28:def fetch_rates(address: dict, parcels: list[dict]) -> list[Rate]:

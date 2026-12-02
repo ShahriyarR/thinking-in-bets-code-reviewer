@@ -1,0 +1,4 @@
+# Context file (outside the diff): `git grep -n "create_refund(" -- shop` on this branch
+shop/payments/refunds.py:9:def create_refund(payment: Payment, amount: Decimal, note: str = "") -> Refund:
+shop/support/views.py:52:        create_refund(order.payment, form.cleaned_data["amount"], note=form.cleaned_data["note"])
+shop/payments/admin.py:88:            create_refund(payment, payment.amount_captured - payment.amount_refunded, note="Full refund via admin")

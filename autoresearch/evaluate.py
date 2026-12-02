@@ -205,7 +205,7 @@ def run_case(case: dict, out_dir: Path, args) -> Dict[str, object]:
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--split", default="dev", choices=["dev", "holdout", "showcase", "all"])
+    ap.add_argument("--split", default="dev", choices=["dev", "holdout", "showcase", "calibration", "all"])
     ap.add_argument("--cases", help="comma-separated case ids (overrides --split)")
     ap.add_argument("--out", help="output dir (default autoresearch/runs/<timestamp>)")
     ap.add_argument("--reviewer-model", default="sonnet")

@@ -1,0 +1,92 @@
+diff --git a/src/components/cart/CartSummary.test.tsx b/src/components/cart/CartSummary.test.tsx
+index 30bc238..c658fc8 100644
+--- a/src/components/cart/CartSummary.test.tsx
++++ b/src/components/cart/CartSummary.test.tsx
+@@ -1,17 +1,7 @@
+ import { render, screen } from "@testing-library/react";
+ import { describe, expect, it } from "vitest";
+ 
+-import { CartSummary, formatPrice } from "./CartSummary";
+-
+-describe("formatPrice", () => {
+-  it("formats USD with two decimals", () => {
+-    expect(formatPrice(12.5, "USD")).toBe("$12.50");
+-  });
+-
+-  it("formats JPY without decimals", () => {
+-    expect(formatPrice(1500, "JPY")).toBe("¥1,500");
+-  });
+-});
++import { CartSummary } from "./CartSummary";
+ 
+ describe("CartSummary", () => {
+   it("shows the cart total", () => {
+diff --git a/src/components/cart/CartSummary.tsx b/src/components/cart/CartSummary.tsx
+index 41acb60..33041bc 100644
+--- a/src/components/cart/CartSummary.tsx
++++ b/src/components/cart/CartSummary.tsx
+@@ -1,8 +1,5 @@
+ import type { Cart } from "../../api/types";
+-
+-export function formatPrice(amount: number, currency: string, locale = "en-US"): string {
+-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
+-}
++import { formatPrice } from "../../lib/money";
+ 
+ type Props = { cart: Cart; locale?: string };
+ 
+diff --git a/src/components/catalog/ProductCard.tsx b/src/components/catalog/ProductCard.tsx
+index c19e7c5..b5c1b5a 100644
+--- a/src/components/catalog/ProductCard.tsx
++++ b/src/components/catalog/ProductCard.tsx
+@@ -1,6 +1,6 @@
+ import type { Product } from "../../api/types";
+ import { useStorefront } from "../../hooks/useStorefront";
+-import { formatPrice } from "../cart/CartSummary";
++import { formatPrice } from "../../lib/money";
+ 
+ type Props = { product: Product; onAdd: (sku: string) => void };
+ 
+diff --git a/src/components/checkout/OrderConfirmation.tsx b/src/components/checkout/OrderConfirmation.tsx
+index e3d5f24..4ddf254 100644
+--- a/src/components/checkout/OrderConfirmation.tsx
++++ b/src/components/checkout/OrderConfirmation.tsx
+@@ -1,5 +1,5 @@
+ import type { Order } from "../../api/types";
+-import { formatPrice } from "../cart/CartSummary";
++import { formatPrice } from "../../lib/money";
+ 
+ type Props = { order: Order };
+ 
+diff --git a/src/lib/money.test.ts b/src/lib/money.test.ts
+new file mode 100644
+index 0000000..39f832e
+--- /dev/null
++++ b/src/lib/money.test.ts
+@@ -0,0 +1,13 @@
++import { describe, expect, it } from "vitest";
++
++import { formatPrice } from "./money";
++
++describe("formatPrice", () => {
++  it("formats USD with two decimals", () => {
++    expect(formatPrice(12.5, "USD")).toBe("$12.50");
++  });
++
++  it("formats JPY without decimals", () => {
++    expect(formatPrice(1500, "JPY")).toBe("¥1,500");
++  });
++});
+diff --git a/src/lib/money.ts b/src/lib/money.ts
+new file mode 100644
+index 0000000..b2031f4
+--- /dev/null
++++ b/src/lib/money.ts
+@@ -0,0 +1,7 @@
++/**
++ * Formats a major-unit amount (e.g. 12.5) for display, e.g. "$12.50".
++ * `locale` defaults to en-US; pass the storefront locale where available.
++ */
++export function formatPrice(amount: number, currency: string, locale = "en-US"): string {
++  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
++}

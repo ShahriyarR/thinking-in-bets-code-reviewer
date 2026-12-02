@@ -1,0 +1,60 @@
+diff --git a/shop/reports/daily.py b/shop/reports/daily.py
+index 5439898..9e3f792 100644
+--- a/shop/reports/daily.py
++++ b/shop/reports/daily.py
+@@ -1,14 +1,23 @@
+-from datetime import date, datetime, time, timedelta, timezone
++from datetime import date, datetime, time, timedelta
++from zoneinfo import ZoneInfo
+ 
++from django.conf import settings
+ from django.db.models import Count, Sum
+ 
+ from shop.orders.models import Order, OrderStatus
+ 
+ 
++def _day_bounds(day: date) -> tuple[datetime, datetime]:
++    """[start, end) of `day` in the store's timezone (23 or 25 hours on DST days)."""
++    tz = ZoneInfo(settings.STORE_TIMEZONE)
++    start = datetime.combine(day, time.min, tzinfo=tz)
++    end = datetime.combine(day + timedelta(days=1), time.min, tzinfo=tz)
++    return start, end
++
++
+ def daily_sales(day: date) -> dict:
+-    """Paid orders and revenue for one calendar day."""
+-    start = datetime.combine(day, time.min, tzinfo=timezone.utc)
+-    end = start + timedelta(days=1)
++    """Paid orders and revenue for one calendar day in the store's timezone."""
++    start, end = _day_bounds(day)
+     agg = Order.objects.filter(
+         status__in=[OrderStatus.PAID, OrderStatus.SHIPPED],
+         paid_at__gte=start,
+diff --git a/tests/reports/test_daily.py b/tests/reports/test_daily.py
+index fe0acd6..eb1a8c0 100644
+--- a/tests/reports/test_daily.py
++++ b/tests/reports/test_daily.py
+@@ -18,3 +18,23 @@ def test_sums_paid_orders(order_factory):
+ 
+ def test_empty_day():
+     assert daily_sales(date(2024, 5, 2)) == {"day": "2024-05-02", "orders": 0, "revenue": 0}
++
++
++def test_uses_store_timezone_day_boundaries(settings, order_factory):
++    settings.STORE_TIMEZONE = "Europe/Berlin"
++    # 23:30 UTC on May 1 is 01:30 on May 2 in Berlin (CEST, UTC+2).
++    order_factory(status="paid", total=Decimal("10.00"), paid_at=datetime(2024, 5, 1, 23, 30, tzinfo=timezone.utc))
++
++    assert daily_sales(date(2024, 5, 1))["orders"] == 0
++    assert daily_sales(date(2024, 5, 2))["orders"] == 1
++
++
++def test_dst_start_day_is_23_hours(settings, order_factory):
++    settings.STORE_TIMEZONE = "Europe/Berlin"
++    # 2024-03-31 in Berlin runs from 23:00 UTC on Mar 30 to 22:00 UTC on Mar 31.
++    order_factory(status="paid", total=Decimal("1.00"), paid_at=datetime(2024, 3, 30, 23, 0, tzinfo=timezone.utc))
++    order_factory(status="paid", total=Decimal("2.00"), paid_at=datetime(2024, 3, 31, 21, 59, tzinfo=timezone.utc))
++    order_factory(status="paid", total=Decimal("4.00"), paid_at=datetime(2024, 3, 31, 22, 0, tzinfo=timezone.utc))
++
++    assert daily_sales(date(2024, 3, 31))["revenue"] == Decimal("3.00")
++    assert daily_sales(date(2024, 4, 1))["revenue"] == Decimal("4.00")

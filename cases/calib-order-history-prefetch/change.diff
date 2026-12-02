@@ -1,0 +1,48 @@
+diff --git a/shop/orders/history.py b/shop/orders/history.py
+index f44829e..2eb3ca7 100644
+--- a/shop/orders/history.py
++++ b/shop/orders/history.py
+@@ -6,7 +6,12 @@ PAGE_SIZE = 20
+ def order_history(customer, page: int = 1) -> list[dict]:
+     """Serialized orders for the account page / GET /api/me/orders, newest first."""
+     start = (page - 1) * PAGE_SIZE
+-    orders = Order.objects.filter(customer=customer).order_by("-created_at")[start : start + PAGE_SIZE]
++    orders = (
++        Order.objects.filter(customer=customer)
++        .select_related("shipping_address")
++        .prefetch_related("items__product")
++        .order_by("-created_at")[start : start + PAGE_SIZE]
++    )
+     return [serialize_order(order) for order in orders]
+ 
+ 
+diff --git a/tests/orders/test_history.py b/tests/orders/test_history.py
+index 97d999d..b41bf16 100644
+--- a/tests/orders/test_history.py
++++ b/tests/orders/test_history.py
+@@ -14,3 +14,25 @@ def test_newest_first(customer, order_factory):
+ def test_only_own_orders(customer, other_customer, order_factory):
+     order_factory(customer=other_customer)
+     assert order_history(customer) == []
++
++
++def test_query_count_does_not_grow_with_orders(customer, order_factory, order_item_factory, django_assert_num_queries):
++    for _ in range(5):
++        order = order_factory(customer=customer)
++        order_item_factory(order=order)
++        order_item_factory(order=order)
++
++    # orders (+ shipping address join), items, products
++    with django_assert_num_queries(3):
++        result = order_history(customer)
++
++    assert len(result) == 5
++    assert all(len(o["items"]) == 2 for o in result)
++
++
++def test_order_without_shipping_address(customer, order_factory, order_item_factory):
++    order = order_factory(customer=customer, shipping_address=None)
++    order_item_factory(order=order)
++    [serialized] = order_history(customer)
++    assert serialized["ship_to"] is None
++    assert len(serialized["items"]) == 1

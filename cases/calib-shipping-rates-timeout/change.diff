@@ -1,0 +1,52 @@
+diff --git a/shop/settings/base.py b/shop/settings/base.py
+index 6d4540b..1fbfb3e 100644
+--- a/shop/settings/base.py
++++ b/shop/settings/base.py
+@@ -16,7 +16,10 @@ STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET")
+ # Carrier rate API (ShipFast v2). On timeout or error checkout falls back to FLAT_RATE.
+ SHIPPING_RATES_URL = env("SHIPPING_RATES_URL", default="https://api.shipfast.example/v2/rates")
+ SHIPPING_RATES_API_KEY = env("SHIPPING_RATES_API_KEY")
+-SHIPPING_RATES_TIMEOUT = 2  # seconds
++# Separate connect/read timeouts (seconds). Read is higher because ShipFast's p99
++# response time went to ~3.2s after their v2 migration (SHIP-311).
++SHIPPING_RATES_CONNECT_TIMEOUT = 2
++SHIPPING_RATES_READ_TIMEOUT = 5
+ SHIPPING_FLAT_RATE = "6.90"
+ 
+ # --- Tax -------------------------------------------------------------------
+diff --git a/shop/shipping/client.py b/shop/shipping/client.py
+index 559b49e..0f013a2 100644
+--- a/shop/shipping/client.py
++++ b/shop/shipping/client.py
+@@ -31,7 +31,7 @@ def fetch_rates(address: dict, parcels: list[dict]) -> list[Rate]:
+         resp = _session.post(
+             settings.SHIPPING_RATES_URL,
+             json={"destination": address, "parcels": parcels},
+-            timeout=settings.SHIPPING_RATES_TIMEOUT,
++            timeout=(settings.SHIPPING_RATES_CONNECT_TIMEOUT, settings.SHIPPING_RATES_READ_TIMEOUT),
+         )
+         resp.raise_for_status()
+     except requests.RequestException:
+diff --git a/tests/shipping/test_client.py b/tests/shipping/test_client.py
+index db082c8..e405945 100644
+--- a/tests/shipping/test_client.py
++++ b/tests/shipping/test_client.py
+@@ -1,4 +1,5 @@
+ from decimal import Decimal
++from unittest import mock
+ 
+ import requests
+ import responses
+@@ -28,3 +29,12 @@ def test_falls_back_to_flat_rate_on_timeout():
+ def test_falls_back_to_flat_rate_on_5xx():
+     responses.post(URL, status=503)
+     assert fetch_rates(ADDRESS, PARCELS) == [FLAT_RATE]
++
++
++def test_uses_separate_connect_and_read_timeouts(settings):
++    settings.SHIPPING_RATES_CONNECT_TIMEOUT = 2
++    settings.SHIPPING_RATES_READ_TIMEOUT = 5
++    with mock.patch("shop.shipping.client._session.post") as post:
++        post.return_value.json.return_value = {"rates": []}
++        fetch_rates(ADDRESS, PARCELS)
++    assert post.call_args.kwargs["timeout"] == (2, 5)

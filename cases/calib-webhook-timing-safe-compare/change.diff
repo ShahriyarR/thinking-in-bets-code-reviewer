@@ -1,0 +1,45 @@
+diff --git a/src/webhooks/verifySignature.test.ts b/src/webhooks/verifySignature.test.ts
+index 3bebd06..15c2b2c 100644
+--- a/src/webhooks/verifySignature.test.ts
++++ b/src/webhooks/verifySignature.test.ts
+@@ -19,4 +19,14 @@ describe("verifySignature", () => {
+   it("rejects a signature for a different body", () => {
+     expect(verifySignature(body, sign(Buffer.from("{}")), SECRET)).toBe(false);
+   });
++
++  it.each([
++    ["empty", ""],
++    ["too short", "abcd"],
++    ["too long", "a".repeat(66)],
++    ["not hex", "z".repeat(64)],
++    ["valid prefix plus junk", sign(body) + "zz"],
++  ])("rejects a malformed header (%s) without throwing", (_label, header) => {
++    expect(verifySignature(body, header, SECRET)).toBe(false);
++  });
+ });
+diff --git a/src/webhooks/verifySignature.ts b/src/webhooks/verifySignature.ts
+index 48899c8..122bf50 100644
+--- a/src/webhooks/verifySignature.ts
++++ b/src/webhooks/verifySignature.ts
+@@ -1,4 +1,6 @@
+-import { createHmac } from "node:crypto";
++import { createHmac, timingSafeEqual } from "node:crypto";
++
++const SHA256_HEX = /^[0-9a-f]{64}$/i;
+ 
+ /**
+  * Verifies the X-Shop-Signature header sent by the fulfilment partner.
+@@ -9,9 +11,10 @@ export function verifySignature(
+   signatureHeader: string | undefined,
+   secret: string,
+ ): boolean {
+-  if (!signatureHeader) {
++  // Format check first: timingSafeEqual throws if the buffers differ in length.
++  if (!signatureHeader || !SHA256_HEX.test(signatureHeader)) {
+     return false;
+   }
+-  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
+-  return expected === signatureHeader;
++  const expected = createHmac("sha256", secret).update(rawBody).digest();
++  return timingSafeEqual(Buffer.from(signatureHeader, "hex"), expected);
+ }

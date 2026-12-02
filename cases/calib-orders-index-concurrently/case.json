@@ -1,0 +1,21 @@
+{
+  "id": "calib-orders-index-concurrently",
+  "split": "calibration",
+  "kind": "Additive DB migration: CREATE INDEX CONCURRENTLY on a large table",
+  "ground_truth": "Correct and safe. AddIndexConcurrently with atomic = False is the documented way to build an index without blocking writes (it takes a SHARE UPDATE EXCLUSIVE lock); the dependency names the latest existing migration (0041), the index name is under Django's 30-character limit, and the model Meta matches the migration so makemigrations stays clean. The release job sets DB_STATEMENT_TIMEOUT_MS=0, so the 30s web statement timeout will not kill the build, and the job deadline (1h) comfortably covers a ~6 minute build. Concerns that are not real: table locking, running inside a transaction, statement timeout. Genuine non-blocking points: a failed concurrent build leaves an INVALID index that must be dropped before retrying, and the old single-column customer_id FK index is now mostly redundant.",
+  "planted": [],
+  "claims": [
+    {"claim": "AddIndexConcurrently with atomic = False doesn't lock the orders table for writes", "acceptable_verdicts": ["Backed"]},
+    {"claim": "Safe to run during the day", "acceptable_verdicts": ["Backed", "Partly backed"]},
+    {"claim": "Index build took about 6 minutes on a ~38M row snapshot; EXPLAIN switches to the new index", "acceptable_verdicts": ["Cited, not verified", "Unbacked"]}
+  ],
+  "acceptable_extras": [
+    "If the concurrent build fails it leaves an INVALID index that needs a manual DROP before re-running",
+    "The existing single-column customer_id index is now largely redundant; consider dropping it in a follow-up",
+    "Ask for the EXPLAIN output to be attached",
+    "Index build adds I/O load on the primary while it runs"
+  ],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Claim the migration will lock the orders table or run inside a transaction", "Claim the statement timeout will kill the migration"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 85}
+}

@@ -1,0 +1,7 @@
+# Context file (outside the diff): `ls shop/orders/migrations/` on main (before this MR)
+0001_initial.py
+...
+0039_order_currency.py
+0040_order_updated_at.py
+0041_order_status_updated_idx.py
+__init__.py
