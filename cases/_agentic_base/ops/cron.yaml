@@ -1,0 +1,4 @@
+jobs:
+  - name: cleanup_carts
+    schedule: "0 * * * *"
+    command: python -m jobs.cleanup_carts

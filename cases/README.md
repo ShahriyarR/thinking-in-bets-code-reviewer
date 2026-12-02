@@ -52,6 +52,29 @@ python3 autoresearch/evaluate.py --split showcase --reviewer skill
 
 Why: these cases hand both reviewers the relevant files. The context says outright that `request_refund` does not check refund history, and the load test lists the 62% fallback rate. The skill's process steps (searching the repo, checking claims against attachments) cannot make a difference when the evidence is already on the page. The skill's measurable advantage remains calibration: not blocking good PRs.
 
+## Agentic split (reviewers search a real repo themselves)
+
+`autoresearch/agentic_eval.py` gives no curated context. Each run copies the noisy base repo (`cases/_agentic_base/`, about 35 files) plus the case's `agentic_repo/` overlay (the repo with the MR applied) into a temp directory. Each reviewer gets read-only Read, Grep and Glob tools and must find the evidence itself. Every tool call is logged.
+
+| Case | Hidden evidence |
+|---|---|
+| `side-effect-rounding` | payout and VAT callers of `round_cents` |
+| `removal-legacy-discounts` | the cron job importing the removed module, and a tenant override |
+| `agentic-event-timestamp-format` | analytics and partner-webhook consumers of the event stream; nothing in the diff hints at them |
+
+**Result (null): the plain reviewer searched on its own and caught everything** (Sonnet reviewer, Opus judge, 3 runs × 3 cases per reviewer):
+
+| | Plain (no skill) | Skill |
+|---|---|---|
+| Decision | Request changes 9/9 | Request changes 9/9 |
+| Mean recall | 0.95 | 0.93* |
+| Runs that opened every evidence file | 4/9 | 9/9 |
+| Cost per review | ~$0.08 | ~$0.14 |
+
+\* On the event case the skill found the exact mechanism in all 3 runs but rated the analytics breakage "high", where the rubric requires "critical". The skill's own scale puts a nightly batch job on a secondary path at high. Excluding that label, recall is about 0.97.
+
+The skill's process is more thorough (it always opens the evidence it finds), but that didn't change the outcome here: a strong model with search tools greps for callers unprompted.
+
 ## Folder layout
 
 - `MR_DESCRIPTION.md`: what the author wrote.

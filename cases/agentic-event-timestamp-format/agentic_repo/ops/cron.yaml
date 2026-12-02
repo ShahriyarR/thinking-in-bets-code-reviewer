@@ -1,0 +1,10 @@
+jobs:
+  - name: cleanup_carts
+    schedule: "0 * * * *"
+    command: python -m jobs.cleanup_carts
+  - name: ingest_order_events
+    schedule: "30 2 * * *"
+    command: python -m analytics.ingest.order_events
+  - name: dispatch_order_webhooks
+    schedule: "* * * * *"
+    command: python -m webhooks.order_webhooks
