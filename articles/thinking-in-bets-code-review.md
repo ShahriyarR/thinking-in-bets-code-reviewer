@@ -80,6 +80,8 @@ Its proposed fix keeps `round_cents` half-even, adds a display-only helper for i
 
 I ran the same model with no skill, just "you are a senior code reviewer", four times. It requested changes in all four runs. Modern LLMs are good at noticing a deleted "Do not change without Finance" comment.
 
+Then I tried to build a bug the plain reviewer would miss. I wrote six scenarios for it. In three, the reviewer got the relevant files. In the other three, it got only the diff and had to search a noisy 40-file repo itself. The plain reviewer found the bug every time. The skill made the agent more thorough (it opened every evidence file in 9 of 9 searching runs, against 4 of 9 without it), but that never changed a verdict.
+
 So the bug alone doesn't justify the skill. **The other half of the job does.** I gave both reviewers a genuinely good PR: a page-size cap with an incident link, log data, client checks, boundary tests and a rollback plan.
 
 ![Same doubt, two reviewers](images/5-same-doubt-two-reviewers.png)
@@ -112,4 +114,4 @@ One more lesson: the same rules failed when written as a paragraph, and worked o
 
 *Figures are generated from the real review output by `articles/images/make_figures.py`.*
 
-The skill, the 15 test cases and the autoresearch harness are open source: [github.com/ShahriyarR/thinking-in-bets-code-reviewer](https://github.com/ShahriyarR/thinking-in-bets-code-reviewer). This PR is the `side-effect-rounding` case.
+The skill, the test cases, the plain-vs-skill comparisons and the autoresearch harness are open source: [github.com/ShahriyarR/thinking-in-bets-code-reviewer](https://github.com/ShahriyarR/thinking-in-bets-code-reviewer). This PR is the `side-effect-rounding` case.
