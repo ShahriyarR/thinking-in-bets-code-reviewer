@@ -39,7 +39,7 @@ I turned these into a Claude skill: a step-by-step review procedure plus a repor
 
 ## How the agent uses the skill
 
-![How the coding agent picks up the skill](images/1-skill-loading.png)
+![How the agent uses the skill](images/1-how-the-agent-uses-the-skill.png)
 
 There's no magic here. The skill is three markdown files and a small script:
 - **The description** decides *when* the skill loads.
@@ -50,13 +50,13 @@ The script (a "swear jar" for overconfident wording) flagged the PR's two riskie
 
 ## How the reviewer thought
 
-![The 11 steps, applied to one PR](images/2-eleven-steps.png)
+![The review in 4 moves](images/2-review-in-4-moves.png)
 
-The order matters. Claims are tested against the repo (steps 2–6) before any finding is rated (step 7), so the verdict is built on evidence, not first impressions. Three steps did most of the work.
+The skill has more steps than this, including a premortem, a search for every caller, and proposed guardrails. These four moves carry the idea. The order matters: claims are tested before any finding is rated, so the verdict is built on evidence, not first impressions.
 
 **"Wanna bet?": the claim is checked, not trusted.**
 
-![One claim, checked against the repo](images/3-wanna-bet-claim.png)
+![Wanna bet?](images/3-wanna-bet.png)
 
 The agent didn't argue with the author. It asked who else calls `round_cents`, found that two of the three callers move money or file tax, and marked the claim **Contradicted**. Then it gave a concrete input (25¢ × 10% = 2.5¢) that anyone can test.
 
@@ -68,7 +68,7 @@ The agent didn't argue with the author. It asked who else calls `round_cents`, f
 
 **Every concern goes into one bucket, and only findings can block.**
 
-![From concerns to a verdict](images/4-buckets-to-verdict.png)
+![Only findings can block](images/4-only-findings-can-block.png)
 
 No finding claims 100%. The agent says where its doubt is ("only whether the comment still reflects the current registration") and what would change its mind ("confirmation from Tax that the registered method has changed"). That's the book's point: state beliefs as probabilities, so others know how to correct you.
 
