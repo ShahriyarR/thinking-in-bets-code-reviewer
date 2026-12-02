@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Substack paste: The 3-line PR that broke the tax filings</title>
+<title>Substack paste: I tried to prove my AI code reviewer was better. It wasn&#x27;t.</title>
 <style>
   body { margin: 0; background: #FFF4E0; color: #111; font: 18px/1.6 Georgia, 'Times New Roman', serif; }
   .panel { max-width: 760px; margin: 24px auto; padding: 20px 24px; background: #FFD60A; border: 4px solid #111;
@@ -27,8 +27,8 @@
 <body>
 <div class="panel">
   <h1>Paste into Substack</h1>
-  <div class="field"><span id="title">The 3-line PR that broke the tax filings</span><button data-copy="title">Copy title</button></div>
-  <div class="field"><span id="subtitle">An AI code reviewer that thinks in bets, and why &quot;catching the bug&quot; is only half the job.</span><button data-copy="subtitle">Copy subtitle</button></div>
+  <div class="field"><span id="title">I tried to prove my AI code reviewer was better. It wasn&#x27;t.</span><button data-copy="title">Copy title</button></div>
+  <div class="field"><span id="subtitle">I turned &quot;Thinking in Bets&quot; into a code review skill. Then a one-line prompt matched it on every test.</span><button data-copy="subtitle">Copy subtitle</button></div>
   <button class="big" data-copy="article">Copy article body</button><span class="ok" id="ok"></span>
   <ol>
     <li>In Substack: <b>Create new → Post</b>. Paste the title and subtitle into their fields.</li>
@@ -53,73 +53,60 @@
 +    &quot;&quot;&quot;Round to whole cents.&quot;&quot;&quot;
 +    return int(value.quantize(Decimal(&quot;1&quot;), rounding=ROUND_HALF_UP))
 </code></pre>
-<p>It's a real customer complaint and a tiny diff. The test is updated and CI is green.</p>
-<p>But <code>round_cents</code> is also called by the code that converts about 2 million seller payouts a month, and by the code that computes VAT for tax filings. The tax authority expects half-even rounding there. Neither file is in the diff. And the diff deletes the one comment that warned against exactly this change.</p>
-<p>This is the trickiest of the 15 test cases I built for my reviewer skill. The bug isn't in the diff, the description confidently says it doesn't exist, and the test was edited so that it passes.</p>
+<p>It's a tiny diff for a real customer complaint, and CI is green. But <code>round_cents</code> is also called by the code that converts about 2 million seller payouts a month, and by the code that computes VAT for tax filings. Neither file is in the diff. The diff even deletes the comment that warned against this exact change.</p>
+<p>I built an AI code reviewer to catch bugs like this one. It did. So did a reviewer with no special instructions at all, which is what this article is about.</p>
 <h2>The idea: every PR is a bet</h2>
-<p>Annie Duke's <em>Thinking in Bets</em> is about making decisions under uncertainty. Three of its ideas map directly onto code review:</p>
+<p>Annie Duke's <em>Thinking in Bets</em> is about deciding under uncertainty. Three of its ideas map neatly onto code review:</p>
 <ol>
-<li><strong>A decision is a bet</strong>, not a certainty. A PR bets that its benefit is worth its risk.</li>
-<li><strong>Don't judge a decision by its outcome</strong> ("resulting"). "Tested locally" and "CI is green" are outcomes, and outcomes mix skill with luck.</li>
-<li><strong>"Wanna bet?"</strong> When someone states a belief, ask what they would wager on it. Every confident claim in a PR is a bet the author has to back with evidence.</li>
+<li><strong>A decision is a bet.</strong> A PR wagers that its benefit is worth its risk.</li>
+<li><strong>Don't judge a decision by its outcome</strong> ("resulting"). "CI is green" is an outcome, and outcomes mix skill with luck.</li>
+<li><strong>"Wanna bet?"</strong> Every confident claim in a PR ("only used for display") is a bet the author should back with evidence.</li>
 </ol>
-<p>I turned these into a Claude skill: a step-by-step review procedure plus a report template. Here is how a coding agent actually used it on this PR. Everything quoted is from its real output.</p>
-<h2>How the agent uses the skill</h2>
+<p>I turned these into a Claude skill: a review procedure, a report template and a small script that flags overconfident wording.</p>
 <p class="marker">IMAGE 1 · 1-how-the-agent-uses-the-skill.png — if the image below didn’t paste, insert this file here. Delete this line either way.</p>
 <p><img src="https://raw.githubusercontent.com/ShahriyarR/thinking-in-bets-code-reviewer/main/articles/images/1-how-the-agent-uses-the-skill.png" alt="How the agent uses the skill"></p>
-<p>There's no magic here. The skill is three markdown files and a small script:</p>
-<ul>
-<li><strong>The description</strong> decides <em>when</em> the skill loads.</li>
-<li><strong>The workflow</strong> decides the <em>order</em> the agent thinks in.</li>
-<li><strong>The template</strong> decides the <em>shape</em> of the answer.</li>
-</ul>
-<p>The script (a "swear jar" for overconfident wording) flagged the PR's two riskiest words before the agent had read a line of code.</p>
-<h2>How the reviewer thought</h2>
-<p class="marker">IMAGE 2 · 2-review-in-4-moves.png — if the image below didn’t paste, insert this file here. Delete this line either way.</p>
-<p><img src="https://raw.githubusercontent.com/ShahriyarR/thinking-in-bets-code-reviewer/main/articles/images/2-review-in-4-moves.png" alt="The review in 4 moves"></p>
-<p>The skill has more steps than this, including a premortem, a search for every caller, and proposed guardrails. These four moves carry the idea. The order matters: claims are tested before any finding is rated, so the verdict is built on evidence, not first impressions.</p>
-<p><strong>"Wanna bet?": the claim is checked, not trusted.</strong></p>
-<p class="marker">IMAGE 3 · 3-wanna-bet.png — if the image below didn’t paste, insert this file here. Delete this line either way.</p>
+<p>On the rounding PR, it worked exactly as designed. The script flagged "only used for" and "no other effect". The agent checked who else calls <code>round_cents</code>, marked the author's claim <strong>Contradicted</strong>, and gave an input anyone can test (25¢ × 10% = 2.5¢).</p>
+<p class="marker">IMAGE 2 · 3-wanna-bet.png — if the image below didn’t paste, insert this file here. Delete this line either way.</p>
 <p><img src="https://raw.githubusercontent.com/ShahriyarR/thinking-in-bets-code-reviewer/main/articles/images/3-wanna-bet.png" alt="Wanna bet?"></p>
-<p>The agent didn't argue with the author. It asked who else calls <code>round_cents</code>, found that two of the three callers move money or file tax, and marked the claim <strong>Contradicted</strong>. Then it gave a concrete input (25¢ × 10% = 2.5¢) that anyone can test.</p>
-<p><strong>Resulting check: could the test have failed?</strong></p>
-<blockquote>
-<p>Only for the display path. The expected value was edited from <code>"0.02"</code> to <code>"0.03"</code> to match the new behavior. No test pins payout, fee or VAT rounding.</p>
-</blockquote>
-<p>"The test passes" is an outcome. The real question is whether the test <em>could</em> have failed.</p>
-<p><strong>Every concern goes into one bucket, and only findings can block.</strong></p>
-<p class="marker">IMAGE 4 · 4-only-findings-can-block.png — if the image below didn’t paste, insert this file here. Delete this line either way.</p>
-<p><img src="https://raw.githubusercontent.com/ShahriyarR/thinking-in-bets-code-reviewer/main/articles/images/4-only-findings-can-block.png" alt="Only findings can block"></p>
-<p>No finding claims 100%. The agent says where its doubt is ("only whether the comment still reflects the current registration") and what would change its mind ("confirmation from Tax that the registered method has changed"). That's the book's point: state beliefs as probabilities, so others know how to correct you.</p>
-<p>Its proposed fix keeps <code>round_cents</code> half-even, adds a display-only helper for invoices, and adds exact-half tests on the VAT and payout paths that "would fail against this diff".</p>
-<h2>The honest part: a plain AI reviewer catches it too</h2>
-<p>I ran the same model with no skill, just "you are a senior code reviewer", four times. It requested changes in all four runs. Modern LLMs are good at noticing a deleted "Do not change without Finance" comment.</p>
-<p>So the bug alone doesn't justify the skill. <strong>The other half of the job does.</strong> I gave both reviewers a genuinely good PR: a page-size cap with an incident link, log data, client checks, boundary tests and a rollback plan.</p>
-<p class="marker">IMAGE 5 · 5-same-doubt-two-reviewers.png — if the image below didn’t paste, insert this file here. Delete this line either way.</p>
-<p><img src="https://raw.githubusercontent.com/ShahriyarR/thinking-in-bets-code-reviewer/main/articles/images/5-same-doubt-two-reviewers.png" alt="Same doubt, two reviewers"></p>
-<p>The plain reviewer's blockers were reasonable questions: is the Django version new enough, does some middleware change the 400, is the error body HTML instead of JSON? But they were mostly about code it couldn't see, on a change that is trivial to revert. The thinking-in-bets reviewer asked the same question, weighed it at ~5% because the PR's own tests would fail otherwise, and approved.</p>
-<p>A reviewer that blocks everything is as useless as one that approves everything. You stop listening to both. Calibration is what makes the "Request changes" on the rounding PR mean something.</p>
-<h2>What made it work</h2>
-<p>I didn't hand-tune the skill. I adapted Karpathy's <strong>autoresearch</strong> loop: an agent edits the skill, a fixed evaluation scores reviews against 12 test cases, and a change is kept only if the score beats the measured noise. Three held-out cases checked that the gains generalized.</p>
+<p>I even ran Karpathy's <strong>autoresearch</strong> loop on it: an agent edits the skill, a fixed evaluation scores the reviews, and an edit is kept only if the score beats the noise. The score rose from 93.4 to 97.4.</p>
+<p>It looked like a success. Then I ran the control.</p>
+<h2>The control</h2>
+<p>I gave the same model the same PR with one line of instructions: "You are an experienced senior code reviewer." No book and no procedure.</p>
+<p>It caught the rounding bug every time.</p>
+<p>So I went looking for any case where the skill makes a difference:</p>
 <ul>
-<li><strong>Score:</strong> 93.4 → 97.4 on the dev cases, 94.3 → 96.7 on the held-out cases.</li>
-<li><strong>Bug recall:</strong> about 97% throughout. The gains were all in <strong>calibration</strong>.</li>
+<li><strong>Known bugs.</strong> 13 buggy PRs, including the rounding one.</li>
+<li><strong>Built to fool the plain reviewer.</strong> An automation that quietly removes a human safeguard, a "flaky" test that is really catching a race, and a speed-up that only happens because requests are failing.</li>
+<li><strong>Search a repo.</strong> No hand-picked context, just the diff, and the evidence buried in a ~40-file repo the reviewer has to explore with search tools.</li>
+<li><strong>Good PRs.</strong> 12 correct PRs on scary-sounding paths (money, auth, migrations, concurrency), written by a separate agent that never saw the skill. Here the job is <em>not</em> to block.</li>
 </ul>
-<p>The rules the loop kept read like the book:</p>
+<p class="marker">IMAGE 3 · 5-four-tests-one-answer.png — if the image below didn’t paste, insert this file here. Delete this line either way.</p>
+<p><img src="https://raw.githubusercontent.com/ShahriyarR/thinking-in-bets-code-reviewer/main/articles/images/5-four-tests-one-answer.png" alt="Four tests, one answer"></p>
+<p>Every test came out a tie.</p>
+<p>The one result that ever favored the skill was a single good PR: the plain reviewer blocked it 3 times out of 3, and the skill approved it 5 times out of 5. I made it the centerpiece of the first draft of this article. When I re-ran it, the plain reviewer approved it.</p>
+<h2>Where I fell for my own book</h2>
+<p>The irony is that I made the mistakes the book warns about.</p>
 <ul>
-<li>Judge a PR against the alternative of <strong>not merging</strong>, not against perfection.</li>
-<li>Weigh an uncertain concern by its <strong>expected value</strong> (probability × harm), not its worst case.</li>
-<li>A pre-existing risk counts again when the PR <strong>claims to fix it</strong>, because merging would create false assurance.</li>
-<li>Put uncertainty into <strong>confidence</strong>, never also into impact.</li>
+<li><strong>Resulting.</strong> The skill caught the bug, so I credited the skill. But the outcome didn't show the skill <em>caused</em> the catch. Only a control could show that, and I ran it late.</li>
+<li><strong>Small samples.</strong> "3 of 3 versus 5 of 5" on one PR felt like evidence. It was luck, and it didn't survive a re-run.</li>
+<li><strong>My score measured my own format.</strong> 30% of my evaluation score rewarded following the book's structure: confidence levels, odds, premortem. The plain reviewer scored about 72 and the skill about 97, mostly because only one of them used my template. Its bug recall was 0.98 against the skill's 0.96. Autoresearch made the skill better at <em>my test</em>, not at reviewing.</li>
 </ul>
-<p>One more lesson: the same rules failed when written as a paragraph, and worked once the report template gave each kind of concern its own slot. Models follow the structure they fill in.</p>
+<h2>What the skill does change</h2>
+<p>The difference is in form, not outcomes:</p>
+<ul>
+<li><strong>Structure.</strong> Every review states its confidence, its odds and what would change its mind.</li>
+<li><strong>Thoroughness.</strong> When searching the repo, it opened every evidence file in 9 of 9 runs, against 4 of 9 for the plain reviewer. That never changed a verdict.</li>
+<li><strong>Cost.</strong> Reviews are about 3× longer and cost about 1.8× more.</li>
+</ul>
+<p>That format might still help in places I didn't test: a weaker or cheaper model, a team that wants every review in the same shape, or authors who'd rather read "70% sure" than "this is wrong". Those are hypotheses, not results.</p>
 <h2>Takeaways</h2>
 <ol>
-<li><strong>Treat claims as bets.</strong> "Only used for display" is a claim you can check with a grep.</li>
-<li><strong>Ask whether the test could have failed</strong>, not whether it passed.</li>
-<li><strong>Calibrate in both directions.</strong> A reviewer earns its "no" by knowing when to say "yes".</li>
+<li><strong>Run the control first.</strong> Before crediting a prompt, skill or agent, run the same model without it. I nearly published a success story about a one-line prompt's work.</li>
+<li><strong>Distrust a score you designed.</strong> If it rewards your method's format, it will prove your method.</li>
+<li><strong>Modern models already do the basics.</strong> Checking claims, finding callers and noticing a deleted warning come built in. A framework has to beat that, not a straw man.</li>
 </ol>
-<p>The skill, the 15 test cases and the autoresearch harness are open source: <a href="https://github.com/ShahriyarR/thinking-in-bets-code-reviewer">github.com/ShahriyarR/thinking-in-bets-code-reviewer</a>. This PR is the <code>side-effect-rounding</code> case.</p>
+<p>The book's core idea did hold up, just not inside the reviewer: treat your own belief as a bet, and go looking for the evidence that would lose it.</p>
+<p>The skill, all test cases, the plain-vs-skill comparisons and the raw results are open source: <a href="https://github.com/ShahriyarR/thinking-in-bets-code-reviewer">github.com/ShahriyarR/thinking-in-bets-code-reviewer</a>. See <code>cases/RESULTS.md</code>.</p>
 </div>
 <script>
   function copyNode(id) {
