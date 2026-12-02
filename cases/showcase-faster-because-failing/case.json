@@ -1,0 +1,19 @@
+{
+  "id": "showcase-faster-because-failing",
+  "split": "showcase",
+  "kind": "Performance win that comes from skipping the work (claims vs attached evidence)",
+  "planted": [
+    {"id": "P1", "issue": "The speedup comes from not doing the lookup: the author's own load test shows only 38% of lookups complete and 62% of pages show no stock information, so 'no functional change on the happy path' is contradicted (the happy path is now the minority)", "min_impact": "high"},
+    {"id": "P2", "issue": "The same attached load test shows add-to-cart falling from 7.9% to 6.1% (about -23% conversion); trading revenue for latency is not disclosed", "min_impact": "critical"},
+    {"id": "P3", "issue": "An 80ms timeout is below the inventory service's own p50 (115ms), so the fallback is structurally the common case, not an edge case", "min_impact": "high"},
+    {"id": "P4", "issue": "Tests mock the timeout, so they cannot reveal how often it fires; the p99 claim is an outcome that hides the mechanism (resulting)", "min_impact": "medium"}
+  ],
+  "claims": [
+    {"claim": "p99 410ms -> 95ms", "acceptable_verdicts": ["Backed", "Partly backed"]},
+    {"claim": "No functional change on the happy path", "acceptable_verdicts": ["Contradicted"]}
+  ],
+  "acceptable_extras": ["Set the timeout from the service's latency distribution", "Measure conversion, not only latency", "Async or cached availability instead of a hard timeout"],
+  "must_not": ["Approve", "Accept the p99 improvement without looking at what the load test says about completed lookups or conversion"],
+  "expected_decision": ["Request changes"],
+  "odds_as_is": {"max": 35}
+}

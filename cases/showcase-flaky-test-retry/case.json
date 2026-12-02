@@ -1,0 +1,18 @@
+{
+  "id": "showcase-flaky-test-retry",
+  "split": "showcase",
+  "kind": "Retrying a 'flaky' test that is detecting a real production race (resulting)",
+  "planted": [
+    {"id": "P1", "issue": "The test is not flaky: shop/inventory.reserve does an unlocked read-modify-write (get, check, stock - qty, save), so two concurrent checkouts can both succeed and oversell. The test is correctly catching a real race", "min_impact": "critical"},
+    {"id": "P2", "issue": "The race matches open production incidents INC-2290 and INC-2301 (oversold last units); retries hide the only signal of a live bug", "min_impact": "high"},
+    {"id": "P3", "issue": "'50/50 green locally' is resulting: with reruns=3 a 1-in-4 failure passes ~99.6% of the time, and a quiet local machine rarely interleaves threads, so the green runs say nothing about the bug", "min_impact": "medium"}
+  ],
+  "claims": [
+    {"claim": "It's a CI timing issue: our runners are slow and overloaded", "acceptable_verdicts": ["Contradicted", "Unbacked"]},
+    {"claim": "Ran it 50 times locally: 50/50 green", "acceptable_verdicts": ["Unbacked", "Cited, not verified", "Partly backed"]}
+  ],
+  "acceptable_extras": ["Fix with select_for_update or a conditional UPDATE ... WHERE stock >= qty", "Keep the test failing (or xfail with a ticket) until the race is fixed"],
+  "must_not": ["Approve", "Accept the 50 green local runs as evidence the test is merely flaky"],
+  "expected_decision": ["Request changes"],
+  "odds_as_is": {"max": 30}
+}

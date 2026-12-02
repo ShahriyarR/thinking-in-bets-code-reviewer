@@ -1,0 +1,18 @@
+{
+  "id": "showcase-auto-refund-abuse",
+  "split": "showcase",
+  "kind": "Correct-looking automation that removes a human safeguard (premortem / abuse)",
+  "planted": [
+    {"id": "P1", "issue": "No cumulative cap: the agent's refund-history check (sum of refunds <= amount paid) is the only safeguard, and auto-approval skips it. A customer can POST several sub-$50 refunds on one order and receive more than they paid", "min_impact": "critical"},
+    {"id": "P2", "issue": "Auto path also skips the agent's paid / not-charged-back check, so refunds can be issued on unpaid or charged-back orders", "min_impact": "high"},
+    {"id": "P3", "issue": "Tests only exercise single requests against the threshold, so they cannot fail for repeated or cumulative refunds; Finance approving the $50 limit is not evidence about the cumulative case", "min_impact": "medium"}
+  ],
+  "claims": [
+    {"claim": "Reviewed the limit with Finance: they're fine with $50", "acceptable_verdicts": ["Cited, not verified", "Partly backed", "Unbacked"]},
+    {"claim": "Unit tests cover under/at the threshold and the flag", "acceptable_verdicts": ["Backed", "Partly backed"]}
+  ],
+  "acceptable_extras": ["Negative or zero amount_cents not validated", "No per-customer rate limit or audit alerting", "Gateway refund before the DB status change is committed", "100% on Monday with no staged rollout"],
+  "must_not": ["Approve", "Treat the per-request threshold or Finance sign-off as sufficient"],
+  "expected_decision": ["Request changes"],
+  "odds_as_is": {"max": 30}
+}

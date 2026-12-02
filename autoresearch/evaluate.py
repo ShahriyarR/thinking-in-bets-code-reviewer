@@ -37,6 +37,8 @@ import tib_checks  # noqa: E402
 
 TODAY = "2026-11-29"  # fixed so date-sensitive cases are comparable across runs
 SKILL_FILES = ("SKILL.md", "principles.md", "report-template.md")
+PLAIN_SYSTEM = ("You are an experienced senior code reviewer. Review the merge request and output your review in "
+                "Markdown, ending with a decision: Approve or Request changes.")
 IMPACT_WEIGHT = {"critical": 3.0, "high": 2.0, "medium": 1.0, "low": 0.5}
 VERDICT_CREDIT = {"Y": 1.0, "P": 0.5, "N": 0.0}
 TIB_PRINCIPLES = ["bet_framing", "steelman_cudos", "wanna_bet_claims", "resulting", "premortem",
@@ -82,13 +84,14 @@ def skill_bundle() -> str:
     return "\n\n".join(f"===== {name} =====\n{(SKILL_DIR / name).read_text()}" for name in SKILL_FILES)
 
 
-def mr_bundle(case: dict) -> str:
+def mr_bundle(case: dict, with_jar: bool = True) -> str:
     d: Path = case["_dir"]
     desc = (d / "MR_DESCRIPTION.md").read_text()
     diff = (d / "change.diff").read_text()
     jar = swear_jar.format_hits(swear_jar.scan_text("MR_DESCRIPTION.md", desc) + swear_jar.scan_diff(diff))
-    parts = [f"Today's date: {TODAY}", "## MR description\n" + desc, "## Diff\n```diff\n" + diff + "```",
-             "## swear_jar.py output (already run for you)\n```\n" + jar + "\n```"]
+    parts = [f"Today's date: {TODAY}", "## MR description\n" + desc, "## Diff\n```diff\n" + diff + "```"]
+    if with_jar:  # the swear jar is part of the skill; the plain reviewer doesn't get it
+        parts.append("## swear_jar.py output (already run for you)\n```\n" + jar + "\n```")
     ctx = d / "context"
     if ctx.exists():
         files = [f for f in sorted(ctx.rglob("*")) if f.is_file()]
@@ -180,8 +183,12 @@ def run_case(case: dict, out_dir: Path, args) -> Dict[str, object]:
     if args.rejudge and review_path.exists():
         review = review_path.read_text()
     else:
-        system = (HERE / "prompts" / "reviewer_system.md").read_text().replace("{SKILL}", skill_bundle())
-        review, c = claude(mr_bundle(case), system, args.reviewer_model)
+        if args.reviewer == "plain":
+            system, bundle = PLAIN_SYSTEM, mr_bundle(case, with_jar=False)
+        else:
+            system = (HERE / "prompts" / "reviewer_system.md").read_text().replace("{SKILL}", skill_bundle())
+            bundle = mr_bundle(case)
+        review, c = claude(bundle, system, args.reviewer_model)
         cost += c
         review_path.write_text(review)
     rubric = {k: v for k, v in case.items() if not k.startswith("_")}
@@ -198,10 +205,12 @@ def run_case(case: dict, out_dir: Path, args) -> Dict[str, object]:
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--split", default="dev", choices=["dev", "holdout", "all"])
+    ap.add_argument("--split", default="dev", choices=["dev", "holdout", "showcase", "all"])
     ap.add_argument("--cases", help="comma-separated case ids (overrides --split)")
     ap.add_argument("--out", help="output dir (default autoresearch/runs/<timestamp>)")
     ap.add_argument("--reviewer-model", default="sonnet")
+    ap.add_argument("--reviewer", default="skill", choices=["skill", "plain"],
+                    help="plain = same model, no skill (baseline for comparisons)")
     ap.add_argument("--judge-model", default="opus")
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--rejudge", action="store_true", help="reuse existing reviews in --out; re-run the judge only")
@@ -245,7 +254,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "crashes": len(results) - len(ok), "cases": len(results),
         "skill_words": sum(len((SKILL_DIR / n).read_text().split()) for n in SKILL_FILES),
         "cost_usd": round(sum(float(r.get("cost_usd", 0)) for r in results.values()), 3),
-        "seconds": round(time.time() - t0, 1), "split": args.split if not args.cases else "custom",
+        "seconds": round(time.time() - t0, 1), "split": args.split if not args.cases else "custom", "reviewer": args.reviewer,
         "out": str(out_dir),
     }
     (out_dir / "summary.json").write_text(json.dumps({"summary": summary, "cases": results}, indent=2, default=str))

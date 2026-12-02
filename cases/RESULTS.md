@@ -86,3 +86,9 @@ The improvement carries over in the same direction as dev (calibration), so ther
 - **The dev metric is near its ceiling** (97.4/100). Further progress needs harder cases: more languages, frontend code, subtler good MRs.
 
 Total cost of the run: about $40 in `claude -p` calls (reviewer plus judge).
+
+## Showcase: trying to make the plain reviewer miss (null result)
+
+Three cases built to need the skill's process: a premortem on correct automation, "could this test fail?" on a retried test, and checking a latency claim against the author's own load test. The plain reviewer (same model, no skill) caught every planted mechanism and requested changes in 9/9 runs. The skill matched it, with no meaningful difference in recall. See the table in `cases/README.md`.
+
+What this does and does not show: with **curated context**, a strong model finds these bugs without help. Untested: an agentic setting where the reviewer has to *find* the relevant files in a larger repo itself, which is where a mandatory blast-radius search could matter.

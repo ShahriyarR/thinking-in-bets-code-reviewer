@@ -32,7 +32,7 @@ def test_case_has_inputs_and_rubric(d):
 def test_case_json_schema(d):
     c = load(d)
     assert c["id"] == d.name
-    assert c["split"] in {"dev", "holdout"}
+    assert c["split"] in {"dev", "holdout", "showcase"}
     assert c["kind"]
     ids = [p["id"] for p in c["planted"]]
     assert len(ids) == len(set(ids))

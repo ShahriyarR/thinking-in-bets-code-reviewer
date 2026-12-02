@@ -1,0 +1,15 @@
+diff --git a/tests/test_checkout_concurrency.py b/tests/test_checkout_concurrency.py
+index 8d2c1f0..3a9e7b2 100644
+--- a/tests/test_checkout_concurrency.py
++++ b/tests/test_checkout_concurrency.py
+@@ -1,9 +1,11 @@
+ import threading
+ 
++import pytest
+ from shop.checkout import checkout
+ from tests.factories import make_item, make_cart
+ 
+ 
++@pytest.mark.flaky(reruns=3)
+ def test_concurrent_checkout(db):
+     item = make_item(stock=1)

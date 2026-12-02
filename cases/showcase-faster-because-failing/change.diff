@@ -1,0 +1,38 @@
+diff --git a/shop/product_page.py b/shop/product_page.py
+index 1f3a9c2..7b6e0d4 100644
+--- a/shop/product_page.py
++++ b/shop/product_page.py
+@@ -1,10 +1,17 @@
+ from shop import catalog, inventory
+ from shop.inventory import Availability
+ 
++INVENTORY_TIMEOUT_S = 0.08
++
+ 
+ def product_context(sku: str) -> dict:
+     product = catalog.get(sku)
+-    availability = inventory.get_availability(sku)
++    try:
++        availability = inventory.get_availability(sku, timeout=INVENTORY_TIMEOUT_S)
++    except inventory.Timeout:
++        availability = Availability.CHECK_AT_CHECKOUT
+     return {"product": product, "availability": availability}
+diff --git a/tests/test_product_page.py b/tests/test_product_page.py
+index 0c9d2e1..5a1f8b7 100644
+--- a/tests/test_product_page.py
++++ b/tests/test_product_page.py
+@@ -8,3 +8,15 @@ def test_product_context_has_availability(fake_inventory):
+     fake_inventory.returns(Availability.IN_STOCK)
+     ctx = product_context("SKU-1")
+     assert ctx["availability"] == Availability.IN_STOCK
++
++
++def test_timeout_shows_check_at_checkout(fake_inventory):
++    fake_inventory.raises(inventory.Timeout())
++    ctx = product_context("SKU-1")
++    assert ctx["availability"] == Availability.CHECK_AT_CHECKOUT
++
++
++def test_timeout_is_80ms(fake_inventory):
++    product_context("SKU-1")
++    assert fake_inventory.last_timeout == 0.08

@@ -1,0 +1,48 @@
+diff --git a/billing/refunds.py b/billing/refunds.py
+index 4c1d2e7..9a0b3f1 100644
+--- a/billing/refunds.py
++++ b/billing/refunds.py
+@@ -1,14 +1,22 @@
++from shop import flags
+ from billing.gateway import gateway
+ from billing.models import Refund
+ from support.queue import support_queue
+ 
++AUTO_APPROVE_LIMIT_CENTS = 50_00
++
+ 
+ def request_refund(order, amount_cents: int, reason: str, requested_by) -> Refund:
+     refund = Refund.objects.create(
+         order=order, amount_cents=amount_cents, reason=reason,
+         requested_by=requested_by, status="pending",
+     )
++    if flags.enabled("auto_refunds") and amount_cents < AUTO_APPROVE_LIMIT_CENTS:
++        refund.approve(approved_by="auto")
++        gateway.refund(order.payment_ref, amount_cents)
++        return refund
+     support_queue.enqueue(refund)
+     return refund
+diff --git a/tests/billing/test_refunds.py b/tests/billing/test_refunds.py
+index 2e8f0a1..b71c4d9 100644
+--- a/tests/billing/test_refunds.py
++++ b/tests/billing/test_refunds.py
+@@ -12,3 +12,24 @@ def test_refund_is_queued_for_support(order, customer):
+     refund = request_refund(order, 12_00, "damaged", customer)
+     assert refund.status == "pending"
+     assert support_queue.contains(refund)
++
++
++def test_small_refund_auto_approved(order, customer, flag_on, fake_gateway):
++    refund = request_refund(order, 49_99, "damaged", customer)
++    assert refund.status == "approved"
++    assert fake_gateway.refunded == [(order.payment_ref, 49_99)]
++
++
++def test_refund_at_limit_goes_to_support(order, customer, flag_on):
++    refund = request_refund(order, 50_00, "damaged", customer)
++    assert refund.status == "pending"
++
++
++def test_flag_off_goes_to_support(order, customer):
++    refund = request_refund(order, 10_00, "damaged", customer)
++    assert refund.status == "pending"
