@@ -92,3 +92,13 @@ Total cost of the run: about $40 in `claude -p` calls (reviewer plus judge).
 Three cases built to need the skill's process: a premortem on correct automation, "could this test fail?" on a retried test, and checking a latency claim against the author's own load test. The plain reviewer (same model, no skill) caught every planted mechanism and requested changes in 9/9 runs. The skill matched it, with no meaningful difference in recall. See the table in `cases/README.md`.
 
 What this does and does not show: with **curated context**, a strong model finds these bugs without help. Untested: an agentic setting where the reviewer has to *find* the relevant files in a larger repo itself, which is where a mandatory blast-radius search could matter.
+
+## Agentic: reviewers search a noisy repo themselves (null result)
+
+No curated context: each reviewer got the PR plus read-only Read, Grep and Glob over a ~40-file repo, with the evidence hidden among unrelated code. That includes a new case (`agentic-event-timestamp-format`) where nothing in the diff hints at the other consumers.
+
+- **Both reviewers:** requested changes in 9/9 runs, with recall 0.95 (plain) vs 0.93 (skill). The skill's lower number is one severity label it applied by its own scale.
+- **Plain reviewer:** searched unprompted. Its first grep on the event case was `created_at|serialize_order_event|order_feed|feed_item`.
+- **Skill:** opened every evidence file in 9/9 runs, against 4/9 for the plain reviewer, at about 1.7× the cost.
+
+**Conclusion across 6 targeted scenarios, curated and agentic:** we found no case where the same model misses a bug without the skill and catches it with the skill. The difference the data supports is **calibration**: the plain reviewer blocked a good PR in 3/3 runs, while the skill approved it in 5/5 runs. Plus the structure of the review: confidence, odds, what would change my mind, and a consistent process.

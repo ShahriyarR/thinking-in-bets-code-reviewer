@@ -1,0 +1,7 @@
+jobs:
+  - name: cleanup_carts
+    schedule: "0 * * * *"
+    command: python -m jobs.cleanup_carts
+  - name: monthly_invoices
+    schedule: "0 3 1 * *"
+    command: python -m jobs.monthly_invoices

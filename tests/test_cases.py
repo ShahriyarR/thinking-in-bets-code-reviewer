@@ -11,7 +11,7 @@ CASES = ROOT / "cases"
 sys.path.insert(0, str(ROOT / "skills" / "thinking-in-bets-review" / "scripts"))
 import swear_jar  # noqa: E402
 
-CASE_DIRS = sorted(p for p in CASES.iterdir() if p.is_dir())
+CASE_DIRS = sorted(p for p in CASES.iterdir() if p.is_dir() and not p.name.startswith("_"))
 IMPACTS = {"low", "medium", "high", "critical"}
 DECISIONS = {"Approve", "Request changes", "Need information"}
 VERDICTS = {"Backed", "Partly backed", "Cited, not verified", "Unbacked", "Contradicted"}
@@ -32,7 +32,7 @@ def test_case_has_inputs_and_rubric(d):
 def test_case_json_schema(d):
     c = load(d)
     assert c["id"] == d.name
-    assert c["split"] in {"dev", "holdout", "showcase"}
+    assert c["split"] in {"dev", "holdout", "showcase", "agentic"}
     assert c["kind"]
     ids = [p["id"] for p in c["planted"]]
     assert len(ids) == len(set(ids))

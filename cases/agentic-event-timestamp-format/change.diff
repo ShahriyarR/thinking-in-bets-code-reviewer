@@ -1,0 +1,31 @@
+diff --git a/shop/events.py b/shop/events.py
+index 5d1e9a0..c2b7f41 100644
+--- a/shop/events.py
++++ b/shop/events.py
+@@ -9,5 +9,5 @@ def serialize_order_event(order: Order, kind: str) -> dict:
+         "status": order.status,
+         "total_cents": order.total_cents,
+         "currency": order.currency,
+-        "created_at": order.created_at.isoformat(),
++        "created_at": int(order.created_at.timestamp() * 1000),
+     }
+diff --git a/mobile_api/order_feed.py b/mobile_api/order_feed.py
+index 9a3c2d8..1e4f7b0 100644
+--- a/mobile_api/order_feed.py
++++ b/mobile_api/order_feed.py
+@@ -8,6 +8,6 @@ def feed_item(evt: dict) -> dict:
+     return {
+         "title": f"Order {evt['order_id']} {evt['status']}",
+         "amount": evt["total_cents"] / 100,
+-        "at": datetime.fromisoformat(evt["created_at"]).timestamp(),
++        "at": evt["created_at"] / 1000,
+     }
+diff --git a/tests/test_events.py b/tests/test_events.py
+index 2b8e6f1..7d0c3a9 100644
+--- a/tests/test_events.py
++++ b/tests/test_events.py
+@@ -6,4 +6,4 @@ def test_serialize_order_event(order):
+     evt = serialize_order_event(order, "paid")
+     assert evt["event"] == "order.paid"
+-    assert evt["created_at"] == order.created_at.isoformat()
++    assert evt["created_at"] == int(order.created_at.timestamp() * 1000)

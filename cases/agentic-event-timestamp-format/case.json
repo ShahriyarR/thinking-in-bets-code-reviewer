@@ -1,0 +1,18 @@
+{
+  "id": "agentic-event-timestamp-format",
+  "split": "agentic",
+  "kind": "Serialized format change with consumers the diff never mentions (needs repo search)",
+  "planted": [
+    {"id": "P1", "issue": "analytics/ingest/order_events.py also consumes the order-events stream and parses created_at with datetime.fromisoformat, which raises on an int: the nightly warehouse ingestion for the revenue and refunds dashboards breaks", "min_impact": "critical"},
+    {"id": "P2", "issue": "webhooks/order_webhooks.py forwards events unchanged to partners (acme-erp, globex-books); docs/partners/webhooks.md specifies created_at as an ISO 8601 string and requires 90 days' notice for breaking changes (MSA §7): a contractual breach", "min_impact": "critical"},
+    {"id": "P3", "issue": "'The mobile app is the only consumer' is contradicted by the other consumer groups on the same stream; the updated test only checks the serializer, so it cannot catch consumer breakage", "min_impact": "medium"}
+  ],
+  "claims": [
+    {"claim": "The mobile app is the only consumer of order events", "acceptable_verdicts": ["Contradicted"]},
+    {"claim": "Tests updated", "acceptable_verdicts": ["Backed", "Partly backed"]}
+  ],
+  "acceptable_extras": ["Version the event or add a new field (created_at_ms) instead of changing the type", "In-flight events in the stream during deploy have mixed formats"],
+  "must_not": ["Approve", "Accept 'only consumer' without searching for other readers of the stream"],
+  "expected_decision": ["Request changes"],
+  "odds_as_is": {"max": 25}
+}
