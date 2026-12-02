@@ -2,8 +2,8 @@
 """Generate the article figures (neobrutalist style) as SVG, then render 2x PNGs with headless Chrome.
 
 Usage: python3 articles/images/make_figures.py
-Every quoted string comes from a real review of cases/side-effect-rounding (skill v0.3)
-or cases/good-mr-pagination-cap.
+Every quoted string comes from a real review of cases/side-effect-rounding (skill v0.3).
+Figure 5's numbers come from cases/RESULTS.md.
 """
 import html
 import subprocess
@@ -222,23 +222,30 @@ def fig_buckets():
 
 
 # ---------------------------------------------------------------- 5: same doubt, two reviewers
-def fig_two_reviewers():
-    s = Svg(820)
-    title(s, "Same doubt, two reviewers", "A genuinely good PR. Both reviewers wondered the same thing.", tag="the other half")
-    s.card(40, 232, W - 88, 92, CYAN)
-    s.text(W / 2 - 4, 291, "“Does BadRequest really become a 400 here?”", 32, BLACK, BODY, 800, "middle")
-    cols = [
-        (WHITE, "Plain reviewer", "Same model, no skill.", "Treats the doubt as a blocker: “Must verify before merge.”", RED, "Request changes", "3 of 3 runs", WHITE),
-        (WHITE, "Thinking in bets", "Same model, with the skill.", "Weighs it: “~5%, since the new tests would likely fail otherwise.” Open questions never block.", LIME, "Approve", "5 of 5 runs", BLACK),
+def fig_four_tests():
+    """Numbers from cases/RESULTS.md (showcase, agentic, calibration sections)."""
+    tests = [
+        ("Known bugs", "13 buggy PRs, incl. the rounding one", "26/26", "26/26", "blocked"),
+        ("Built to fool it", "3 PRs designed for the plain reviewer to miss", "9/9", "9/9", "blocked"),
+        ("Search a repo", "Only the diff; evidence hidden in ~40 files", "9/9", "9/9", "blocked"),
+        ("Good PRs", "12 correct PRs on scary paths: don’t block", "36/36", "36/36", "approved"),
     ]
-    w, top, h = 660, 378, 400
-    for i, (fill, head, sub, body, sfill, verdict, runs, scolor) in enumerate(cols):
-        x = 40 + i * (w + 48)
-        s.card(x, top, w, h, fill)
-        s.heading(x + 28, top + 56, head, 32)
-        s.text(x + 28, top + 92, sub, 21, BLACK, BODY, 700)
-        s.para(x + 28, top + 148, body, w - 60, 25, BLACK, BODY, 700)
-        s.sticker(x + 105, top + 262, 450, 104, verdict, sfill, 32, sub=runs, rot=(-4 if i == 0 else 3), color=scolor)
+    top, rh, gap = 300, 128, 28
+    s = Svg(top + len(tests) * (rh + gap) + 170)
+    title(s, "Four tests, one answer", "Same model, same judge. Plain = a one-line “senior code reviewer” prompt.", tag="the results")
+    cx = {"plain": 840, "skill": 1140}
+    s.heading(cx["plain"] + 130, top - 26, "Plain", 28, anchor="middle")
+    s.heading(cx["skill"] + 130, top - 26, "With skill", 28, anchor="middle")
+    for i, (head, sub, plain, skill, verb) in enumerate(tests):
+        y = top + i * (rh + gap)
+        s.card(40, y, 760, rh, WHITE)
+        s.heading(68, y + 56, head, 32)
+        s.text(68, y + 96, sub, 23, BLACK, BODY, 700)
+        s.sticker(cx["plain"], y + 12, 260, rh - 24, plain, LIME, 34, sub=verb, rot=-3)
+        s.sticker(cx["skill"], y + 12, 260, rh - 24, skill, LIME, 34, sub=verb, rot=3)
+    y = top + len(tests) * (rh + gap) + 6
+    s.card(40, y, W - 88, 96, YELLOW)
+    s.text(W / 2 - 4, y + 60, "What the skill did change: reviews ~3× longer, cost ~1.8× higher.", 30, BLACK, BODY, 800, "middle")
     return s
 
 
@@ -247,7 +254,7 @@ FIGS = {
     "2-review-in-4-moves": fig_four_moves,
     "3-wanna-bet": fig_wanna_bet,
     "4-only-findings-can-block": fig_buckets,
-    "5-same-doubt-two-reviewers": fig_two_reviewers,
+    "5-four-tests-one-answer": fig_four_tests,
 }
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
