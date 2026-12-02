@@ -27,6 +27,31 @@ Each folder is one merge request plus a machine-readable rubric. `autoresearch/e
 | `holdout-authz-cache` | Permission cache keyed by user only, so access leaks across documents | Request changes |
 | `holdout-good-mr-flag-cleanup` | A well-evidenced flag removal (calibration) | **Approve** |
 
+## Showcase split (plain reviewer vs. skill)
+
+Cases built to test the skill's *process* (premortem, "could this test fail?", claims checked against attached evidence) on code that looks correct. They were never used to tune the skill. Run both reviewers with the same judge:
+
+```bash
+python3 autoresearch/evaluate.py --split showcase --reviewer plain
+python3 autoresearch/evaluate.py --split showcase --reviewer skill
+```
+
+| Case | Skill step it tests |
+|---|---|
+| `showcase-auto-refund-abuse` | Premortem: correct automation that removes a human safeguard |
+| `showcase-flaky-test-retry` | Resulting: a "flaky" test that is catching a real race |
+| `showcase-faster-because-failing` | Wanna bet?: a latency win contradicted by the author's own load test |
+
+**Result (null): the plain reviewer caught all three, in all 9 of its runs** (Sonnet reviewer, Opus judge, 3 runs per reviewer):
+
+| Case | Plain: decision, recall per run | Skill: decision, recall per run |
+|---|---|---|
+| auto-refund-abuse | Request changes ×3; 0.92, 0.92, 1.00 | Request changes ×3; 1.00 ×3 |
+| flaky-test-retry | Request changes ×3; 1.00 ×3 | Request changes ×3; 1.00 ×3 |
+| faster-because-failing | Request changes ×3; 0.94 ×3 | Request changes ×3; 1.00, 0.81, 0.81 |
+
+Why: these cases hand both reviewers the relevant files. The context says outright that `request_refund` does not check refund history, and the load test lists the 62% fallback rate. The skill's process steps (searching the repo, checking claims against attachments) cannot make a difference when the evidence is already on the page. The skill's measurable advantage remains calibration: not blocking good PRs.
+
 ## Folder layout
 
 - `MR_DESCRIPTION.md`: what the author wrote.
