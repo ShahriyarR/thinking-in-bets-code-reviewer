@@ -7,6 +7,7 @@
 Here is a pull request. Would you approve it?
 
 > **Fix invoice rounding (SUPPORT-3021)**
+>
 > A customer saw 2 cents where their calculator gave 3 (2.5 → 3). Switched `round_cents` to round half up, like a calculator. `round_cents` is only used for invoice display, so this has no other effect. Updated the invoice test.
 
 ```diff
@@ -42,6 +43,7 @@ I turned these into a Claude skill: a step-by-step review procedure plus a repor
 ![How the agent uses the skill](images/1-how-the-agent-uses-the-skill.png)
 
 There's no magic here. The skill is three markdown files and a small script:
+
 - **The description** decides *when* the skill loads.
 - **The workflow** decides the *order* the agent thinks in.
 - **The template** decides the *shape* of the answer.
