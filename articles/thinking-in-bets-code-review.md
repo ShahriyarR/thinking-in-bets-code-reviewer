@@ -35,69 +35,54 @@ Annie Duke's *Thinking in Bets* is about making decisions under uncertainty. Thr
 2. **Don't judge a decision by its outcome** ("resulting"). "Tested locally" and "CI is green" are outcomes, and outcomes mix skill with luck.
 3. **"Wanna bet?"** When someone states a belief, ask what they would wager on it. Every confident claim in a PR is a bet the author has to back with evidence.
 
-I turned these into a Claude skill: a step-by-step review procedure plus a report template. Here is how the model actually reasoned through this PR. Everything quoted below is from its real output.
+I turned these into a Claude skill: a step-by-step review procedure plus a report template. Here is how a coding agent actually used it on this PR. Everything quoted is from its real output.
+
+## How the agent uses the skill
+
+![How the coding agent picks up the skill](images/1-skill-loading.png)
+
+There's no magic here. The skill is three markdown files and a small script:
+- **The description** decides *when* the skill loads.
+- **The workflow** decides the *order* the agent thinks in.
+- **The template** decides the *shape* of the answer.
+
+The script (a "swear jar" for overconfident wording) flagged the PR's two riskiest words before the agent had read a line of code.
 
 ## How the reviewer thought
 
-**1. Name the bet, and steelman it first.**
+![The 11 steps, applied to one PR](images/2-eleven-steps.png)
 
-> This MR bets that making a customer's displayed invoice line match their calculator (2.5 → 3) is worth changing the rounding mode of a shared money helper.
-> **Steelman:** The customer complaint is real, and half-up is what most people expect on a displayed invoice.
+The order matters. Claims are tested against the repo (steps 2–6) before any finding is rated (step 7), so the verdict is built on evidence, not first impressions. Three steps did most of the work.
 
-It starts by stating the author's case at its strongest, before looking for problems.
+**"Wanna bet?": the claim is checked, not trusted.**
 
-**2. "Wanna bet?": check every claim.**
+![One claim, checked against the repo](images/3-wanna-bet-claim.png)
 
-| Claim | Evidence | Verdict |
-|---|---|---|
-| "`round_cents` is only used for invoice display" | `vat.py:10`, `payouts.py:8` and `payouts.py:12` also call it | **Contradicted** |
-| "so this has no other effect" | VAT, payout and fee results change on exact-half values | **Contradicted** |
+The agent didn't argue with the author. It asked who else calls `round_cents`, found that two of the three callers move money or file tax, and marked the claim **Contradicted**. Then it gave a concrete input (25¢ × 10% = 2.5¢) that anyone can test.
 
-The description's central claim is checked against the repo, not taken on trust.
-
-**3. Blast radius: who else calls the changed code?**
-
-> `round_cents` → `billing/invoices.py` (display), `billing/vat.py` (filed VAT), `shop/payouts.py` (~2M conversions/month) *(condensed)*
-
-This step is mandatory. Side-effect regressions live in the files a diff *doesn't* show.
-
-**4. Resulting check: could the test fail if the code were wrong?**
+**Resulting check: could the test have failed?**
 
 > Only for the display path. The expected value was edited from `"0.02"` to `"0.03"` to match the new behavior. No test pins payout, fee or VAT rounding.
 
 "The test passes" is an outcome. The real question is whether the test *could* have failed.
 
-**5. Premortem: it's six months later and this caused an incident. What happened?**
+**Every concern goes into one bucket, and only findings can block.**
 
-> 1. "Filed VAT no longer reconciles with tax-authority registration"
-> 2. "Seller payouts drift upward and marketplace fees are overcharged"
+![From concerns to a verdict](images/4-buckets-to-verdict.png)
 
-**6. Findings come with confidence and a concrete input.**
+No finding claims 100%. The agent says where its doubt is ("only whether the comment still reflects the current registration") and what would change its mind ("confirmation from Tax that the registered method has changed"). That's the book's point: state beliefs as probabilities, so others know how to correct you.
 
-> **VAT rounding now diverges from the registered half-even method — confidence ~90%, impact critical.**
-> `net_cents=25`, `rate=0.10` gives 2.5, which was 2 and is now 3. My doubt is only whether the comment still reflects the current registration.
-> **Would change my mind:** confirmation from Tax that the registered method has changed.
-
-The confidence isn't 100%. The model says exactly where its doubt is and what evidence would change its mind. That's the book's point: express beliefs as probabilities, so others know how to correct you.
-
-**7. The verdict is a bet.**
-
-> Merged as-is, I'd bet ~5% this ships without an incident.
-> Assuming every finding above is fixed: ~90%.
-> **Decision:** Request changes.
-
-The fix it proposed keeps `round_cents` half-even and adds a display-only helper for invoices. It also asked for exact-half tests on the VAT and payout paths, which "would fail against this diff".
+Its proposed fix keeps `round_cents` half-even, adds a display-only helper for invoices, and adds exact-half tests on the VAT and payout paths that "would fail against this diff".
 
 ## The honest part: a plain AI reviewer catches it too
 
 I ran the same model with no skill, just "you are a senior code reviewer", four times. It requested changes in all four runs. Modern LLMs are good at noticing a deleted "Do not change without Finance" comment.
 
-So the bug alone doesn't justify the skill. **The other half of the job does.**
+So the bug alone doesn't justify the skill. **The other half of the job does.** I gave both reviewers a genuinely good PR: a page-size cap with an incident link, log data, client checks, boundary tests and a rollback plan.
 
-I gave both reviewers a genuinely good PR: a page-size cap with an incident link, log data, client checks, boundary tests and a rollback plan.
+![Same doubt, two reviewers](images/5-same-doubt-two-reviewers.png)
 
-- **Plain reviewer:** *Request changes* in 3 of 3 runs. The blocker each time was how `BadRequest` becomes a 400. Is the project's Django version new enough? Does some middleware change it? Is the error body HTML instead of JSON? Reasonable questions, but mostly about code it couldn't see, on a change that is trivial to revert.
-- **Thinking-in-bets reviewer:** *Approve* in every run. The same doubt became an **open question** (≤50% confidence, no impact rating, never blocks), and the as-is odds stayed at 85–90%.
+The plain reviewer's blockers were reasonable questions: is the Django version new enough, does some middleware change the 400, is the error body HTML instead of JSON? But they were mostly about code it couldn't see, on a change that is trivial to revert. The thinking-in-bets reviewer asked the same question, weighed it at ~5% because the PR's own tests would fail otherwise, and approved.
 
 A reviewer that blocks everything is as useless as one that approves everything. You stop listening to both. Calibration is what makes the "Request changes" on the rounding PR mean something.
 
@@ -122,5 +107,7 @@ One more lesson: the same rules failed when written as a paragraph, and worked o
 1. **Treat claims as bets.** "Only used for display" is a claim you can check with a grep.
 2. **Ask whether the test could have failed**, not whether it passed.
 3. **Calibrate in both directions.** A reviewer earns its "no" by knowing when to say "yes".
+
+*Figures are generated from the real review output by `articles/images/make_figures.py`.*
 
 The skill, the 15 test cases and the autoresearch harness are open source: [github.com/ShahriyarR/thinking-in-bets-code-reviewer](https://github.com/ShahriyarR/thinking-in-bets-code-reviewer). This PR is the `side-effect-rounding` case.
