@@ -1,0 +1,8 @@
+# Context file (outside the diff): `git grep -n -e order_history -e serialize_order -- shop` on this branch
+shop/api/me.py:4:from shop.orders.history import order_history
+shop/api/me.py:13:    return JsonResponse({"orders": order_history(request.user.customer, page=page)})
+shop/customers/views.py:6:from shop.orders.history import order_history
+shop/customers/views.py:21:    orders = order_history(request.user.customer, page=page)
+shop/orders/history.py:6:def order_history(customer, page: int = 1) -> list[dict]:
+shop/orders/history.py:15:    return [serialize_order(order) for order in orders]
+shop/orders/history.py:18:def serialize_order(order: Order) -> dict:

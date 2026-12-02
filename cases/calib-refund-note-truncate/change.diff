@@ -1,0 +1,35 @@
+diff --git a/shop/payments/refunds.py b/shop/payments/refunds.py
+index 4cdf3cb..b7c65fd 100644
+--- a/shop/payments/refunds.py
++++ b/shop/payments/refunds.py
+@@ -15,7 +15,7 @@ def create_refund(payment: Payment, amount: Decimal, note: str = "") -> Refund:
+     stripe_refund = stripe.Refund.create(
+         payment_intent=payment.stripe_payment_intent_id,
+         amount=to_minor_units(amount, payment.currency),
+-        metadata={"refund_id": str(refund.id), "note": note},
++        metadata={"refund_id": str(refund.id), "note": note[:500]},
+         idempotency_key=f"refund-{refund.id}",
+     )
+     refund.stripe_refund_id = stripe_refund.id
+diff --git a/tests/payments/test_refunds.py b/tests/payments/test_refunds.py
+index 2eb1a52..194e84f 100644
+--- a/tests/payments/test_refunds.py
++++ b/tests/payments/test_refunds.py
+@@ -22,3 +22,17 @@ def test_submits_refund_to_stripe(stripe_create, payment_factory):
+     assert kwargs["metadata"] == {"refund_id": str(refund.id), "note": "damaged in transit"}
+     assert refund.status == RefundStatus.SUBMITTED
+     assert refund.stripe_refund_id == "re_123"
++
++
++@mock.patch("shop.payments.refunds.stripe.Refund.create")
++def test_long_note_is_truncated_for_stripe_only(stripe_create, payment_factory):
++    stripe_create.return_value = mock.Mock(id="re_456")
++    payment = payment_factory(currency="EUR", stripe_payment_intent_id="pi_2")
++    note = "x" * 1200
++
++    refund = create_refund(payment, Decimal("7.00"), note=note)
++
++    assert stripe_create.call_args.kwargs["metadata"]["note"] == "x" * 500
++    assert stripe_create.call_args.kwargs["amount"] == 700
++    refund.refresh_from_db()
++    assert refund.note == note

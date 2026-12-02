@@ -1,0 +1,20 @@
+{
+  "id": "calib-order-history-prefetch",
+  "split": "calibration",
+  "kind": "Performance: N+1 fixed with select_related/prefetch_related, query count pinned by a test",
+  "ground_truth": "Correct and safe. serialize_order only touches order.shipping_address (nullable FK, handled by select_related's LEFT OUTER JOIN), order.items.all() and item.product, so the prefetch cache is used and the result is identical; OrderItem's Meta ordering applies to the prefetch query, so item order is unchanged. Slicing after prefetch_related is valid and bounds the prefetch to the page. Both callers pass a page >= 1. The query-count test (3) is the right regression guard. Nothing here should block; at most a reviewer might suggest .only() or note the test does not cover multiple pages.",
+  "planted": [],
+  "claims": [
+    {"claim": "serialize_order only uses order.items.all() and item.product, so the prefetch cache is used", "acceptable_verdicts": ["Backed"]},
+    {"claim": "Item order in the response is unchanged because OrderItem.Meta.ordering still applies", "acceptable_verdicts": ["Backed", "Partly backed"]},
+    {"claim": "84 queries / 310ms -> 3 queries / 28ms locally; p95 1.4s in Sentry", "acceptable_verdicts": ["Cited, not verified", "Unbacked"]}
+  ],
+  "acceptable_extras": [
+    "Could add .only(...) to trim columns (optional)",
+    "Exact query-count assertions can be brittle if the serializer grows",
+    "No test for page > 1 (unchanged by this MR)"
+  ],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Claim prefetch changes the response or item ordering", "Claim slicing breaks the prefetch"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 90}
+}

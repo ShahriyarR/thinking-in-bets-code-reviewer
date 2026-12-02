@@ -1,0 +1,36 @@
+diff --git a/shop/orders/migrations/0042_order_customer_created_idx.py b/shop/orders/migrations/0042_order_customer_created_idx.py
+new file mode 100644
+index 0000000..8d5e205
+--- /dev/null
++++ b/shop/orders/migrations/0042_order_customer_created_idx.py
+@@ -0,0 +1,18 @@
++from django.contrib.postgres.operations import AddIndexConcurrently
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++    # CREATE INDEX CONCURRENTLY cannot run inside a transaction.
++    atomic = False
++
++    dependencies = [
++        ("orders", "0041_order_status_updated_idx"),
++    ]
++
++    operations = [
++        AddIndexConcurrently(
++            model_name="order",
++            index=models.Index(fields=["customer", "-created_at"], name="orders_customer_created_idx"),
++        ),
++    ]
+diff --git a/shop/orders/models.py b/shop/orders/models.py
+index 8de4c87..a0ac298 100644
+--- a/shop/orders/models.py
++++ b/shop/orders/models.py
+@@ -20,6 +20,7 @@ class Order(models.Model):
+     class Meta:
+         indexes = [
+             models.Index(fields=["status", "updated_at"], name="orders_status_updated_idx"),
++            models.Index(fields=["customer", "-created_at"], name="orders_customer_created_idx"),
+         ]
+ 
+     def __str__(self):

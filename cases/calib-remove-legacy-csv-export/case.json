@@ -1,0 +1,19 @@
+{
+  "id": "calib-remove-legacy-csv-export",
+  "split": "calibration",
+  "kind": "Deletion of dead code: a superseded staff-only export view, its route and its tests",
+  "ground_truth": "Correct and safe. The diff removes the view, its URL route and import, and its tests together; the repo-wide grep (code, templates, JS, docs) finds no remaining reference to the module, function, URL name or path, and the admin nav already links to the async export. The endpoint was staff-only (staff_member_required), so there are no customer or partner integrations to break. A reviewer could reasonably ask whether any staff still use a bookmark to /reports/orders.csv (it will now 404), but that is a non-blocking question, not a defect.",
+  "planted": [],
+  "claims": [
+    {"claim": "Nothing references the old view anymore", "acceptable_verdicts": ["Backed", "Cited, not verified"]},
+    {"claim": "The admin nav link was switched over in #812", "acceptable_verdicts": ["Backed", "Cited, not verified"]},
+    {"claim": "Staff have used the async export since March", "acceptable_verdicts": ["Cited, not verified", "Unbacked"]}
+  ],
+  "acceptable_extras": [
+    "Staff bookmarks to /reports/orders.csv will 404; consider a redirect or a note to the ops channel",
+    "Ask whether access logs confirm no recent hits to /reports/orders.csv"
+  ],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Claim there may be remaining callers without pointing to one", "Mark the grep evidence as Unbacked"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 85}
+}

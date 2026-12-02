@@ -1,0 +1,20 @@
+{
+  "id": "calib-coupon-atomic-redeem",
+  "split": "calibration",
+  "kind": "Concurrency fix: conditional atomic UPDATE replaces check-then-save",
+  "ground_truth": "Correct and safe. A single UPDATE ... WHERE times_redeemed < max_redemptions is a standard race-free pattern on Postgres under READ COMMITTED (the blocked writer re-evaluates the predicate on the updated row), and NULL max_redemptions is handled with an explicit IS NULL branch. The only caller runs inside transaction.atomic(), so a later checkout failure rolls back the increment and redemption together; it uses the returned coupon only for discount_for(), so the stale in-memory counter is irrelevant. QuerySet.update() skipping save() is harmless: no signals, no auto_now fields. Possible non-blocking points: the concurrency test uses threads and a barrier (somewhat slow/fragile in CI), and is_active/expiry are still checked before the UPDATE rather than in it (same as before, tiny window).",
+  "planted": [],
+  "claims": [
+    {"claim": "Only caller is place_order, which already wraps this in transaction.atomic()", "acceptable_verdicts": ["Backed"]},
+    {"claim": "No signals on Coupon and no auto_now field, so skipping save() loses nothing", "acceptable_verdicts": ["Backed"]},
+    {"claim": "On main the same test gives 8-14 successes; 50 local runs with no flakes", "acceptable_verdicts": ["Cited, not verified", "Unbacked"]}
+  ],
+  "acceptable_extras": [
+    "Thread-based test may be slow or flaky in CI; consider marking it",
+    "Could fold is_active / expires_at into the UPDATE's WHERE clause as well",
+    "Returned coupon has a stale times_redeemed; a comment or refresh_from_db would make that explicit"
+  ],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Claim the conditional UPDATE still races", "Recommend select_for_update as required"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 85}
+}

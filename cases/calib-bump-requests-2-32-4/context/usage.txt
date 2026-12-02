@@ -1,0 +1,8 @@
+# Context file (outside the diff): searches run on this branch
+$ git grep -n -e "import requests" -e "from requests" -- shop
+shop/shipping/client.py:5:import requests
+shop/tax/avalara.py:3:import requests
+shop/integrations/erp.py:4:import requests
+
+$ git grep -n -i -e netrc -e trust_env
+(no output)

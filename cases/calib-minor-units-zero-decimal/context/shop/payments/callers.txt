@@ -1,0 +1,13 @@
+# Context file (outside the diff): output of `git grep -n -e to_minor_units -e from_minor_units` on this branch
+shop/payments/checkout.py:3:from shop.payments.money import to_minor_units
+shop/payments/checkout.py:8:        amount=to_minor_units(order.total, order.currency),
+shop/payments/money.py:15:def to_minor_units(amount: Decimal, currency: str) -> int:
+shop/payments/money.py:21:def from_minor_units(minor: int, currency: str) -> Decimal:
+shop/payments/webhooks.py:2:from shop.payments.money import from_minor_units
+shop/payments/webhooks.py:9:    payment.amount_refunded = from_minor_units(charge["amount_refunded"], charge["currency"])
+tests/payments/test_money.py:5:from shop.payments.money import from_minor_units, to_minor_units
+tests/payments/test_money.py:20:def test_to_minor_units(amount, currency, minor):
+tests/payments/test_money.py:21:    assert to_minor_units(amount, currency) == minor
+tests/payments/test_money.py:34:def test_from_minor_units(minor, currency, amount):
+tests/payments/test_money.py:35:    assert from_minor_units(minor, currency) == amount
+tests/payments/test_money.py:41:    assert from_minor_units(to_minor_units(amount, currency), currency) == amount

@@ -1,0 +1,9 @@
+# Context file (outside the diff): requirements/base.in (unchanged by this MR)
+boto3>=1.35,<2
+django>=5.1,<5.2
+django-environ
+gunicorn
+psycopg[binary]>=3.2
+requests>=2.32,<3
+sentry-sdk>=2
+stripe>=11,<12

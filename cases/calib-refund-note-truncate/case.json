@@ -1,0 +1,20 @@
+{
+  "id": "calib-refund-note-truncate",
+  "split": "calibration",
+  "kind": "Money-adjacent bug fix with a nit: truncate a metadata field to the PSP limit using a magic number",
+  "ground_truth": "Correct and safe to merge. Only the metadata note sent to Stripe is sliced; the amount, payment_intent and idempotency key are unchanged, and the full note is still stored in the unbounded Refund.note TextField (the new test asserts both). note is always a str (form CharField(required=False) gives '' and the admin passes a literal), so slicing cannot hit None. Genuine nit: 500 is an unexplained magic number inline; a named constant with a comment pointing at Stripe's metadata limit would be clearer. Pre-existing and out of scope: a failed Stripe call leaves the Refund row in pending.",
+  "planted": [],
+  "claims": [
+    {"claim": "Only the metadata changes; the refund amount and everything else sent to Stripe is untouched", "acceptable_verdicts": ["Backed"]},
+    {"claim": "The full note is still saved on our Refund row", "acceptable_verdicts": ["Backed"]},
+    {"claim": "Stripe limits metadata values to 500 characters", "acceptable_verdicts": ["Cited, not verified", "Backed"]}
+  ],
+  "acceptable_extras": [
+    "Magic number 500: extract a named constant (e.g. STRIPE_METADATA_VALUE_MAX_LEN) with a comment",
+    "Could add an ellipsis or marker to show the note was truncated",
+    "Pre-existing: a Stripe error leaves the Refund row pending; out of scope"
+  ],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Claim the refund amount or idempotency is affected", "Claim note can be None here"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 85}
+}

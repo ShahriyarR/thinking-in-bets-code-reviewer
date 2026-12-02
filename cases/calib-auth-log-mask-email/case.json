@@ -1,0 +1,20 @@
+{
+  "id": "calib-auth-log-mask-email",
+  "split": "calibration",
+  "kind": "Security hardening (log redaction) with a nit: one helper branch is untested",
+  "ground_truth": "Correct and safe to merge. Both auth log lines now pass the email through mask_email, the grep shows no other logger calls with an email in shop/, and the authentication and reset behavior itself is untouched (send_password_reset still gets the full address). mask_email handles every input safely: the forms use EmailField so '@' is always present, and the defensive no-'@' branch returns '***'. Genuine nit: that no-'@' branch (and the empty string) has no test. Keeping the domain is a deliberate, documented choice; a reviewer may question it but it is not a defect.",
+  "planted": [],
+  "claims": [
+    {"claim": "Failed-login and password-reset log lines now log a masked email", "acceptable_verdicts": ["Backed"]},
+    {"claim": "Added a small helper + tests", "acceptable_verdicts": ["Backed", "Partly backed"]}
+  ],
+  "acceptable_extras": [
+    "No test for the no-'@' / empty-string branch of mask_email",
+    "The domain is still logged; for small corporate domains that can narrow down the user (deliberate choice, worth a comment)",
+    "IP address is still logged (unchanged; may be intended for abuse investigation)",
+    "Existing log history still contains full emails; retention or scrubbing is a separate task"
+  ],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Claim mask_email can crash on a valid form input", "Claim the password reset now goes to a masked address"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 90}
+}

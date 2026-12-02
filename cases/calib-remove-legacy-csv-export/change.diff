@@ -1,0 +1,82 @@
+diff --git a/shop/reports/legacy_csv.py b/shop/reports/legacy_csv.py
+deleted file mode 100644
+index e2d7bb6..0000000
+--- a/shop/reports/legacy_csv.py
++++ /dev/null
+@@ -1,30 +0,0 @@
+-import csv
+-
+-from django.contrib.admin.views.decorators import staff_member_required
+-from django.http import HttpResponse
+-
+-from shop.orders.models import Order
+-
+-
+-@staff_member_required
+-def export_orders_csv(request):
+-    """Synchronous CSV export of every order.
+-
+-    Deprecated: replaced by the async export (OrderExportView), see REP-210.
+-    """
+-    response = HttpResponse(content_type="text/csv")
+-    response["Content-Disposition"] = 'attachment; filename="orders.csv"'
+-    writer = csv.writer(response)
+-    writer.writerow(["id", "customer_email", "status", "total", "currency", "created_at"])
+-    for order in Order.objects.select_related("customer").order_by("id").iterator():
+-        writer.writerow(
+-            [
+-                order.id,
+-                order.customer.email,
+-                order.status,
+-                order.total,
+-                order.currency,
+-                order.created_at.isoformat(),
+-            ]
+-        )
+-    return response
+diff --git a/shop/reports/urls.py b/shop/reports/urls.py
+index 9836999..ae9a93a 100644
+--- a/shop/reports/urls.py
++++ b/shop/reports/urls.py
+@@ -1,7 +1,6 @@
+ from django.urls import path
+ 
+ from shop.reports import exports
+-from shop.reports.legacy_csv import export_orders_csv
+ 
+ app_name = "reports"
+ 
+@@ -9,5 +8,4 @@ urlpatterns = [
+     path("export/", exports.OrderExportView.as_view(), name="order-export"),
+     path("export/<uuid:job_id>/", exports.ExportStatusView.as_view(), name="export-status"),
+     path("export/<uuid:job_id>/download/", exports.ExportDownloadView.as_view(), name="export-download"),
+-    path("orders.csv", export_orders_csv, name="legacy-orders-csv"),
+ ]
+diff --git a/tests/reports/test_legacy_csv.py b/tests/reports/test_legacy_csv.py
+deleted file mode 100644
+index b67ec02..0000000
+--- a/tests/reports/test_legacy_csv.py
++++ /dev/null
+@@ -1,22 +0,0 @@
+-import csv
+-import io
+-
+-import pytest
+-
+-pytestmark = pytest.mark.django_db
+-
+-
+-def test_requires_staff(client, customer_user):
+-    client.force_login(customer_user)
+-    resp = client.get("/reports/orders.csv")
+-    assert resp.status_code == 302
+-
+-
+-def test_exports_orders(admin_client, order_factory):
+-    order = order_factory(total="19.99", currency="EUR")
+-    resp = admin_client.get("/reports/orders.csv")
+-    assert resp.status_code == 200
+-    rows = list(csv.reader(io.StringIO(resp.content.decode())))
+-    assert rows[0][0] == "id"
+-    assert rows[1][0] == str(order.id)
+-    assert rows[1][3] == "19.99"

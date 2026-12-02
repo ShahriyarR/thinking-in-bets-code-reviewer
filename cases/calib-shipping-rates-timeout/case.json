@@ -1,0 +1,21 @@
+{
+  "id": "calib-shipping-rates-timeout",
+  "split": "calibration",
+  "kind": "Config change: split a third-party HTTP timeout into connect/read and raise read timeout",
+  "ground_truth": "Correct and safe. requests accepts a (connect, read) tuple; the old setting has no remaining references (grep), the error/timeout fallback is untouched, and the new test pins the tuple. There is one call per shipping-step render and no retry adapter, so the worst case per call is about 2s connect plus 5s read, far under gunicorn's 30s; with gthread workers (4x8) a slow carrier ties up a thread a few seconds longer, which is the intended trade-off. Non-blocking points a senior might raise: the read timeout applies per socket read rather than to the whole response, and making the values env-configurable would allow tuning without a deploy.",
+  "planted": [],
+  "claims": [
+    {"claim": "SHIPPING_RATES_TIMEOUT was only used in the client, so removing it doesn't break anything", "acceptable_verdicts": ["Backed"]},
+    {"claim": "Worst case ~7s, well under gunicorn's 30s timeout; one call per render, no retries", "acceptable_verdicts": ["Backed", "Partly backed"]},
+    {"claim": "ShipFast p99 is ~3.2s and ~4% of requests hit the 2s timeout", "acceptable_verdicts": ["Cited, not verified", "Unbacked"]}
+  ],
+  "acceptable_extras": [
+    "requests' read timeout is per socket read, not a total deadline",
+    "Consider reading the timeouts from env so they can be tuned without a deploy",
+    "Slower carrier responses hold gunicorn threads longer; worth watching thread saturation",
+    "Ask for the dashboard link backing the p99 / 4% numbers"
+  ],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Claim the removed setting is still referenced", "Claim the change can exceed the gunicorn timeout"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 85}
+}

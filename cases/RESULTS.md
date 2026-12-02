@@ -102,3 +102,32 @@ No curated context: each reviewer got the PR plus read-only Read, Grep and Glob 
 - **Skill:** opened every evidence file in 9/9 runs, against 4/9 for the plain reviewer, at about 1.7× the cost.
 
 **Conclusion across 6 targeted scenarios, curated and agentic:** we found no case where the same model misses a bug without the skill and catches it with the skill. The difference the data supports is **calibration**: the plain reviewer blocked a good PR in 3/3 runs, while the skill approved it in 5/5 runs. Plus the structure of the review: confidence, odds, what would change my mind, and a consistent process.
+
+## Calibration test: do reviewers block good PRs?
+
+The last claimed advantage was calibration: on `good-mr-pagination-cap`, the plain reviewer blocked 3/3 and the skill approved 5/5 (earlier runs). This test checks that claim on 12 new good PRs (`calibration` split, written by an agent that never saw the skill) and re-runs both reviewers on all 15 dev and holdout cases. Sonnet reviewer, Opus judge, 2026-12-02.
+
+**Result (null): neither reviewer blocked any of the 12 new good PRs.**
+
+| | Plain | Skill |
+|---|---|---|
+| New good PRs, approved | **36/36** | **36/36** |
+| False alarms / must-not violations (judge) | 0 / 0 | 0 / 0 |
+| Old good PRs (pagination, flag cleanup), approved | 3/4 (flag cleanup blocked once) | 4/4 |
+| Bad PRs (13), requested changes | 26/26 | 26/26 |
+| Bug recall on the 15 old cases | 0.98 | 0.96 |
+| Median review length (calibration) | 405 words | 1,245 words |
+| Cost, 36 calibration reviews incl. judge | $2.95 | $5.22 |
+
+- **The original calibration result did not replicate.** The plain reviewer approved `good-mr-pagination-cap` in both runs today. Across all good-PR runs today, plain blocked 1 of 40 and the skill 0 of 40. That is too small a difference to claim.
+- **The skill is not worse at catching bugs either.** Both reviewers blocked every bad PR. The skill's lower recall comes mostly from `holdout-inventory-race`, where it rated the race lower than the rubric.
+- **The skill costs about 1.8× as much and writes about 3× as much.**
+
+**Conclusion across all tests** (showcase, agentic, calibration): with this model, the skill neither catches more bugs nor blocks fewer good PRs than a one-line "senior code reviewer" prompt. Its effects are on the review's form: a fixed structure, stated confidence, odds, and what would change its mind. Whether that form is worth 3× the reading is a question these tests can't answer.
+
+Reproduce:
+
+```bash
+python3 autoresearch/evaluate.py --split calibration --reviewer plain
+python3 autoresearch/evaluate.py --split calibration --reviewer skill
+```

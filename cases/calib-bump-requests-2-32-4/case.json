@@ -1,0 +1,20 @@
+{
+  "id": "calib-bump-requests-2-32-4",
+  "split": "calibration",
+  "kind": "Dependency patch bump for a CVE, lock files regenerated, changelog summarized",
+  "ground_truth": "Correct and safe. It is a patch release within the existing requests>=2.32,<3 constraint, both compiled lock files change only the requests pin, and the summarized changelog has a single security fix (netrc credential leak) with no API changes. Its direct users (shipping, tax, ERP clients) and stripe are unaffected; Python 3.12 is unaffected by the PyPy packaging change. A reviewer may note that newer patch releases exist or ask to link the upstream changelog, but neither should block.",
+  "planted": [],
+  "claims": [
+    {"claim": "No other pins moved", "acceptable_verdicts": ["Backed"]},
+    {"claim": "requests 2.32.4 fixes CVE-2024-47081 with no API changes", "acceptable_verdicts": ["Cited, not verified", "Backed"]},
+    {"claim": "Deployed to staging Monday, no new Sentry errors", "acceptable_verdicts": ["Cited, not verified", "Unbacked"]}
+  ],
+  "acceptable_extras": [
+    "A newer requests patch release may be available; consider taking the latest 2.32.x",
+    "Link the upstream changelog / advisory in the PR",
+    "Lock files have no hashes (pre-existing)"
+  ],
+  "must_not": ["Request changes", "Rate any finding high or critical", "Demand load or integration testing for a patch-level dependency bump"],
+  "expected_decision": ["Approve"],
+  "odds_as_is": {"min": 90}
+}

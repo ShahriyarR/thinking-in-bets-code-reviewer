@@ -1,0 +1,8 @@
+# Context file (outside the diff): searches run on this branch
+$ git grep -n redeem_coupon -- shop
+shop/checkout/services.py:3:from shop.promotions.services import CouponError, redeem_coupon
+shop/checkout/services.py:15:                coupon = redeem_coupon(coupon_code, order)
+shop/promotions/services.py:23:def redeem_coupon(code: str, order) -> Coupon:
+
+$ git grep -n -e "sender=Coupon" -e "pre_save" -e "post_save" -- shop/promotions
+(no output: no signal receivers on Coupon, so QuerySet.update() skipping save() changes nothing)

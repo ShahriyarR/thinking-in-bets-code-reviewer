@@ -1,0 +1,5 @@
+# Context file (outside the diff): output of `git grep -n verifySignature -- src` on this branch
+src/webhooks/routes.ts:5:import { verifySignature } from "./verifySignature";
+src/webhooks/routes.ts:14:    if (!verifySignature(req.body, req.get("X-Shop-Signature"), config.fulfilmentWebhookSecret)) {
+src/webhooks/verifySignature.test.ts:4:import { verifySignature } from "./verifySignature";
+src/webhooks/verifySignature.ts:9:export function verifySignature(

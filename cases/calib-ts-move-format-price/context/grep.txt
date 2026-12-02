@@ -1,0 +1,22 @@
+# Context file (outside the diff): searches run on this branch (after the change), whole repo incl. stories and e2e
+$ git grep -n "formatPrice"
+src/components/cart/CartSummary.tsx:2:import { formatPrice } from "../../lib/money";
+src/components/cart/CartSummary.tsx:11:        <dd>{formatPrice(cart.subtotal, cart.currency, locale)}</dd>
+src/components/cart/CartSummary.tsx:13:        <dd>{formatPrice(cart.shipping, cart.currency, locale)}</dd>
+src/components/cart/CartSummary.tsx:15:        <dd className="total">{formatPrice(cart.total, cart.currency, locale)}</dd>
+src/components/catalog/ProductCard.tsx:3:import { formatPrice } from "../../lib/money";
+src/components/catalog/ProductCard.tsx:17:          <s>{formatPrice(product.price, currency, locale)}</s>{" "}
+src/components/catalog/ProductCard.tsx:18:          <span className="sale">{formatPrice(product.salePrice!, currency, locale)}</span>
+src/components/catalog/ProductCard.tsx:21:        <p className="price">{formatPrice(product.price, currency, locale)}</p>
+src/components/checkout/OrderConfirmation.tsx:2:import { formatPrice } from "../../lib/money";
+src/components/checkout/OrderConfirmation.tsx:16:            {item.quantity} × {item.name} — {formatPrice(item.lineTotal, order.currency, order.locale)}
+src/components/checkout/OrderConfirmation.tsx:20:      <p className="total">Total paid: {formatPrice(order.total, order.currency, order.locale)}</p>
+src/lib/money.test.ts:3:import { formatPrice } from "./money";
+src/lib/money.test.ts:5:describe("formatPrice", () => {
+src/lib/money.test.ts:7:    expect(formatPrice(12.5, "USD")).toBe("$12.50");
+src/lib/money.test.ts:11:    expect(formatPrice(1500, "JPY")).toBe("¥1,500");
+src/lib/money.ts:5:export function formatPrice(amount: number, currency: string, locale = "en-US"): string {
+
+$ git grep -n -e 'from "./CartSummary"' -e 'from "../cart/CartSummary"'
+src/components/cart/CartSummary.test.tsx:4:import { CartSummary } from "./CartSummary";
+src/components/cart/index.ts:1:export { CartSummary } from "./CartSummary";

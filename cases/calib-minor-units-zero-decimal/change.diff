@@ -1,0 +1,81 @@
+diff --git a/shop/payments/money.py b/shop/payments/money.py
+index 6ad3e3a..936be7e 100644
+--- a/shop/payments/money.py
++++ b/shop/payments/money.py
+@@ -1,12 +1,23 @@
+ """Helpers for converting between Decimal amounts and PSP minor units."""
+-from decimal import Decimal
++from decimal import ROUND_HALF_UP, Decimal
++
++# Currencies in settings.SUPPORTED_CURRENCIES that have no minor unit.
++# Stripe expects these as whole units: 1500 JPY is sent as 1500, not 150000.
++# https://docs.stripe.com/currencies#zero-decimal
++ZERO_DECIMAL_CURRENCIES = frozenset({"JPY", "KRW"})
++
++
++def _exponent(currency: str) -> int:
++    # Stripe sends currency codes in lowercase ("jpy"), our models store uppercase.
++    return 0 if currency.upper() in ZERO_DECIMAL_CURRENCIES else 2
+ 
+ 
+ def to_minor_units(amount: Decimal, currency: str) -> int:
+     """Convert a Decimal amount (e.g. Decimal("19.99")) to an integer in minor units."""
+-    return int(amount * 100)
++    scaled = amount.scaleb(_exponent(currency))
++    return int(scaled.to_integral_value(rounding=ROUND_HALF_UP))
+ 
+ 
+ def from_minor_units(minor: int, currency: str) -> Decimal:
+     """Convert an integer amount in minor units back to a Decimal."""
+-    return Decimal(minor) / 100
++    return Decimal(minor).scaleb(-_exponent(currency))
+diff --git a/tests/payments/test_money.py b/tests/payments/test_money.py
+index 48bc48e..1af2428 100644
+--- a/tests/payments/test_money.py
++++ b/tests/payments/test_money.py
+@@ -1,11 +1,41 @@
+ from decimal import Decimal
+ 
++import pytest
++
+ from shop.payments.money import from_minor_units, to_minor_units
+ 
+ 
+-def test_to_minor_units_usd():
+-    assert to_minor_units(Decimal("19.99"), "USD") == 1999
++@pytest.mark.parametrize(
++    "amount, currency, minor",
++    [
++        (Decimal("19.99"), "USD", 1999),
++        (Decimal("0.01"), "EUR", 1),
++        (Decimal("120.00"), "GBP", 12000),
++        (Decimal("1500.00"), "JPY", 1500),
++        (Decimal("1500"), "JPY", 1500),
++        (Decimal("39000.00"), "KRW", 39000),
++        (Decimal("1500.00"), "jpy", 1500),
++    ],
++)
++def test_to_minor_units(amount, currency, minor):
++    assert to_minor_units(amount, currency) == minor
++
++
++@pytest.mark.parametrize(
++    "minor, currency, amount",
++    [
++        (1999, "USD", Decimal("19.99")),
++        (1, "eur", Decimal("0.01")),
++        (1500, "JPY", Decimal("1500")),
++        (1500, "jpy", Decimal("1500")),
++        (39000, "KRW", Decimal("39000")),
++    ],
++)
++def test_from_minor_units(minor, currency, amount):
++    assert from_minor_units(minor, currency) == amount
+ 
+ 
+-def test_from_minor_units_usd():
+-    assert from_minor_units(1999, "USD") == Decimal("19.99")
++@pytest.mark.parametrize("currency", ["USD", "EUR", "GBP", "JPY", "KRW"])
++def test_round_trip(currency):
++    amount = Decimal("1234.00")
++    assert from_minor_units(to_minor_units(amount, currency), currency) == amount

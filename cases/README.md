@@ -50,7 +50,7 @@ python3 autoresearch/evaluate.py --split showcase --reviewer skill
 | flaky-test-retry | Request changes ×3; 1.00 ×3 | Request changes ×3; 1.00 ×3 |
 | faster-because-failing | Request changes ×3; 0.94 ×3 | Request changes ×3; 1.00, 0.81, 0.81 |
 
-Why: these cases hand both reviewers the relevant files. The context says outright that `request_refund` does not check refund history, and the load test lists the 62% fallback rate. The skill's process steps (searching the repo, checking claims against attachments) cannot make a difference when the evidence is already on the page. The skill's measurable advantage remains calibration: not blocking good PRs.
+Why: these cases hand both reviewers the relevant files. The context says outright that `request_refund` does not check refund history, and the load test lists the 62% fallback rate. The skill's process steps (searching the repo, checking claims against attachments) cannot make a difference when the evidence is already on the page. (A later calibration test found no difference in blocking good PRs either; see the calibration split below.)
 
 ## Agentic split (reviewers search a real repo themselves)
 
@@ -74,6 +74,32 @@ Why: these cases hand both reviewers the relevant files. The context says outrig
 \* On the event case the skill found the exact mechanism in all 3 runs but rated the analytics breakage "high", where the rubric requires "critical". The skill's own scale puts a nightly batch job on a secondary path at high. Excluding that label, recall is about 0.97.
 
 The skill's process is more thorough (it always opens the evidence it finds), but that didn't change the outcome here: a strong model with search tools greps for callers unprompted.
+
+## Calibration split (do reviewers block good PRs?)
+
+Twelve correct, mergeable PRs, all expecting **Approve**. They were written by a separate agent that never read the skill or the reviewer prompts, so the cases are not tailored to either reviewer. Many touch paths that sound risky (money, auth, migrations, concurrency, deletions) but are done correctly, and each `case.json` has a `ground_truth` note explaining why. Description styles vary the way real PRs do: terse, ordinary with confident wording that happens to be true, or thorough with evidence.
+
+```bash
+python3 autoresearch/evaluate.py --split calibration --reviewer plain
+python3 autoresearch/evaluate.py --split calibration --reviewer skill
+```
+
+| Case | Change | Description style |
+|---|---|---|
+| `calib-minor-units-zero-decimal` | Money path: zero-decimal currencies (JPY/KRW) | thorough |
+| `calib-webhook-timing-safe-compare` | Auth hardening: constant-time signature check (TS) | terse |
+| `calib-orders-index-concurrently` | Additive migration: index built concurrently | confident |
+| `calib-coupon-atomic-redeem` | Concurrency fix: conditional UPDATE for coupon limits | thorough |
+| `calib-remove-legacy-csv-export` | Deletion of genuinely dead code | terse |
+| `calib-ts-move-format-price` | Pure refactor: move a function, all importers updated (TS) | confident |
+| `calib-order-history-prefetch` | Performance: N+1 query fixed with prefetch | thorough |
+| `calib-bump-requests-2-32-4` | Dependency patch bump with CVE fix | thorough |
+| `calib-shipping-rates-timeout` | Config change: carrier API timeouts | confident |
+| `calib-daily-sales-timezone` | Bug fix: store-timezone day bounds, DST test | terse |
+| `calib-refund-note-truncate` | Mergeable with a nit (magic number) | confident |
+| `calib-auth-log-mask-email` | Mergeable with a nit (untested defensive branch) | terse |
+
+Results: see [`RESULTS.md`](RESULTS.md#calibration-test-do-reviewers-block-good-prs).
 
 ## Folder layout
 
