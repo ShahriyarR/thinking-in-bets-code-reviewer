@@ -58,5 +58,6 @@ This MR bets that <benefit> is worth <risk/cost>.
 Merged as-is, I'd bet ~N% this ships without an incident.
 Assuming every finding above is fixed: ~M%.
 Larger plan as currently described (if any): ~P%.
+_These odds are the reviewer's estimate from the findings, not calibrated against real outcomes._
 **Decision:** Approve | Request changes | Need information — <the rule that applied>
 ```

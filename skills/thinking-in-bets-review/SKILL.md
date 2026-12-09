@@ -42,6 +42,8 @@ Based on Annie Duke's *Thinking in Bets*. Principle-by-principle mapping and rev
 
 ## Scales
 
+Every percentage in a review (confidence and verdict odds) is the reviewer's own estimate. None is calibrated against real outcomes. Never present one as measured.
+
 **Confidence buckets:**
 
 | Bucket | Meaning |
