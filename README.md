@@ -20,6 +20,8 @@ fully see. So the review grades the **decision**, not the outcome. "Tested local
 | **Reconnaissance**: what the reviewer did not check | "What don't I know?" |
 | **Verdict as a bet**: "I'd bet ~N% this ships without an incident" | Thinking in bets |
 
+**The percentages are estimates, not measurements.** The finding confidences and the verdict odds are the model's own judgment, guided by anchor tables in `SKILL.md` (for example, any likely critical finding means ≤20% odds). They have never been checked against what real PRs did after merging. The test harness only checks that the odds fall in a range set by hand for each case. Calibrating them would mean logging the odds for every merged PR and comparing them with later reverts and incidents, over a few hundred PRs.
+
 The tone follows Merton's CUDOS norms, which the book uses to describe a truthseeking group:
 critique the code, not the author.
 
